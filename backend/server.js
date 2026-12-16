@@ -38,20 +38,27 @@ app.use(
 // Cross-Origin Resource Sharing
 const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
-  .map((origin) => origin.trim());
+  .map((origin) => origin.trim().replace(/\/$/, ''))
+  .filter(Boolean);
 
-app.use(
-  cors({
+app.use((req, res, next) => {
+  const requestOrigin = `${req.protocol}://${req.get('host')}`;
+  return cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, server-to-server)
-      if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+      // Allow requests with no origin, same-origin requests, or configured CLIENT_URL origins
+      if (
+        !origin ||
+        origin === requestOrigin ||
+        allowedOrigins.includes(origin) ||
+        allowedOrigins.includes('*')
+      ) {
         return callback(null, true);
       }
       return callback(new Error(`CORS blocked for origin: ${origin}`));
     },
     credentials: true
-  })
-);
+  })(req, res, next);
+});
 
 // Rate Limiting (10,000 requests per 15 minutes per IP in production; skipped in development)
 const limiter = rateLimit({
