@@ -1,5 +1,8 @@
 import 'dotenv/config';
 import http from 'http';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -18,6 +21,8 @@ import analyticsRoutes from './src/routes/analytics.route.js';
 const app = express();
 app.set('trust proxy', 1);
 const server = http.createServer(app);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Initialize Socket.io
 initSocketServer(server);
@@ -25,6 +30,7 @@ initSocketServer(server);
 // Security Headers
 app.use(
   helmet({
+    contentSecurityPolicy: false,
     crossOriginResourcePolicy: { policy: 'cross-origin' }
   })
 );
@@ -85,6 +91,18 @@ app.use('/api/photos', photoRoutes);
 app.use('/api/feedback', feedbackRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/analytics', analyticsRoutes);
+
+// Serve built frontend in production (single-service deployment on Render)
+const frontendDistPath = path.resolve(__dirname, '../frontend/dist');
+if (process.env.NODE_ENV === 'production' && fs.existsSync(frontendDistPath)) {
+  app.use(express.static(frontendDistPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) {
+      return next();
+    }
+    return res.sendFile(path.join(frontendDistPath, 'index.html'));
+  });
+}
 
 // 404 Handler
 app.use((req, res) => {

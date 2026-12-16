@@ -38,7 +38,7 @@ const isProd = process.env.NODE_ENV === "production";
 const baseCookieOptions = {
   httpOnly: true,
   secure: isProd,
-  sameSite: isProd ? "none" : "lax",
+  sameSite: process.env.COOKIE_SAME_SITE || "lax",
 };
 
 const setCookies = (res, accessToken, refreshToken) => {
