@@ -81,7 +81,7 @@ export const useFeedbackStore = create((set, get) => {
       }
     },
 
-    submitFeedback: async ({ rating = 5, message = '', downloadType = 'with-background' }) => {
+    submitFeedback: async ({ rating = 5, message = '', downloadType = 'with-background', turnstileToken = '' }) => {
       const cleanRating = Math.min(5, Math.max(1, Math.round(Number(rating) || 5)));
       const cleanMessage = typeof message === 'string' ? message.trim() : '';
       const tempId = `fb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -107,6 +107,7 @@ export const useFeedbackStore = create((set, get) => {
           rating: cleanRating,
           message: cleanMessage,
           downloadType,
+          turnstileToken,
         });
         const created = res.data?.data;
         if (created?._id) {

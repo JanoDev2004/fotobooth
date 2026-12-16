@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { usePhotoboothStore } from '../stores/usePhotoboothStore';
 import { useFeedbackStore } from '../stores/useFeedbackStore';
 import { formatDate } from '../utils/dateFormat';
+import TurnstileWidget, { getTurnstileSiteKey } from '../components/TurnstileWidget';
 
 /**
  * Anonymous Feedback & Recommendations page (Rating + Message only, auto-generated random User ID).
@@ -21,6 +22,8 @@ export default function RecommendationsPage() {
   const [hoveredRating, setHoveredRating] = useState(0);
   const [message, setMessage] = useState('');
   const [lastSubmittedId, setLastSubmittedId] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -29,16 +32,24 @@ export default function RecommendationsPage() {
       return;
     }
 
+    if (getTurnstileSiteKey() && !turnstileToken) {
+      toast.error('Please complete the security verification.');
+      return;
+    }
+
     const saved = await submitFeedback({
       rating,
       message,
-      downloadType: 'website'
+      downloadType: 'website',
+      turnstileToken,
     });
 
     toast.success(`Submitted anonymously as ${saved?.anonymousUserId || 'User'}!`);
     setLastSubmittedId(saved?.anonymousUserId || '');
     setRating(5);
     setMessage('');
+    setTurnstileToken('');
+    setTurnstileResetKey((prev) => prev + 1);
   };
 
   return (
@@ -134,6 +145,17 @@ export default function RecommendationsPage() {
                 }`}
               />
             </div>
+
+            <TurnstileWidget
+              darkMode={darkMode}
+              resetKey={turnstileResetKey}
+              onVerify={(token) => setTurnstileToken(token)}
+              onExpire={() => setTurnstileToken('')}
+              onError={() => {
+                setTurnstileToken('');
+                toast.error('Security verification failed to load.');
+              }}
+            />
 
             <button
               type="submit"

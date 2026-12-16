@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../stores/useAuthStore';
 import { usePhotoboothStore } from '../stores/usePhotoboothStore';
+import TurnstileWidget, { getTurnstileSiteKey } from '../components/TurnstileWidget';
 
 export default function AdminLogin() {
   const navigate = useNavigate();
@@ -27,6 +28,8 @@ export default function AdminLogin() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   // Target route to return to after login
   const from = location.state?.from?.pathname || '/admin/dashboard';
@@ -55,9 +58,17 @@ export default function AdminLogin() {
       return;
     }
 
-    const loggedInUser = await login(formData.email.trim(), formData.password);
+    if (getTurnstileSiteKey() && !turnstileToken) {
+      setFormError('Please complete the security verification.');
+      return;
+    }
+
+    const loggedInUser = await login(formData.email.trim(), formData.password, turnstileToken);
     if (loggedInUser) {
       navigate(from, { replace: true });
+    } else {
+      setTurnstileToken('');
+      setTurnstileResetKey((prev) => prev + 1);
     }
   };
 
@@ -213,6 +224,21 @@ export default function AdminLogin() {
                 </button>
               </div>
             </div>
+
+            {/* Cloudflare Turnstile */}
+            <TurnstileWidget
+              darkMode={darkMode}
+              resetKey={turnstileResetKey}
+              onVerify={(token) => {
+                setTurnstileToken(token);
+                if (formError) setFormError('');
+              }}
+              onExpire={() => setTurnstileToken('')}
+              onError={() => {
+                setTurnstileToken('');
+                setFormError('Security verification failed to load. Please refresh and try again.');
+              }}
+            />
 
             {/* Submit Button */}
             <button

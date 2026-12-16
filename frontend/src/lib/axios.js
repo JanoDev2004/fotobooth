@@ -5,9 +5,12 @@ import axios from "axios";
 // and do not invoke this axios instance. To reconnect to the Express backend in the future,
 // restore axios imports in the stores.
 
+const backendUrl = import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, "");
+
 const axiosInstance = axios.create({
-  baseURL:
-    import.meta.env.MODE === "development"
+  baseURL: backendUrl
+    ? `${backendUrl}/api`
+    : import.meta.env.MODE === "development"
       ? "http://localhost:5000/api"
       : "/api",
   withCredentials: true,

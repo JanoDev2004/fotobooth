@@ -34,20 +34,28 @@ const storeRefreshToken = async (userId, refreshToken) => {
   }
 };
 
+const isProd = process.env.NODE_ENV === "production";
+const baseCookieOptions = {
+  httpOnly: true,
+  secure: isProd,
+  sameSite: isProd ? "none" : "lax",
+};
+
 const setCookies = (res, accessToken, refreshToken) => {
   res.cookie("accessToken", accessToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    ...baseCookieOptions,
     maxAge: SESSION_TTL_MS,
   });
 
   res.cookie("refreshToken", refreshToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    ...baseCookieOptions,
     maxAge: SESSION_TTL_MS,
   });
+};
+
+const clearAuthCookies = (res) => {
+  res.clearCookie("accessToken", baseCookieOptions);
+  res.clearCookie("refreshToken", baseCookieOptions);
 };
 
 const formatUser = (user) => ({
@@ -214,8 +222,7 @@ export const logout = async (req, res) => {
   } catch (error) {
     console.error("Error in logout controller:", error.message);
   } finally {
-    res.clearCookie("accessToken");
-    res.clearCookie("refreshToken");
+    clearAuthCookies(res);
     return res.json({ message: "Logged out successfully" });
   }
 };
@@ -241,15 +248,13 @@ export const refreshToken = async (req, res) => {
     }
 
     if (!storedToken || storedToken !== token) {
-      res.clearCookie("accessToken");
-      res.clearCookie("refreshToken");
+      clearAuthCookies(res);
       return res.status(401).json({ message: "Session expired — please log in again" });
     }
 
     const user = await User.findById(decoded.userId).select("-password");
     if (!user) {
-      res.clearCookie("accessToken");
-      res.clearCookie("refreshToken");
+      clearAuthCookies(res);
       return res.status(401).json({ message: "User not found" });
     }
 
@@ -260,9 +265,7 @@ export const refreshToken = async (req, res) => {
     );
 
     res.cookie("accessToken", accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      ...baseCookieOptions,
       maxAge: 45 * 60 * 1000,
     });
 

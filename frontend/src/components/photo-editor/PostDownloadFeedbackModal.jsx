@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Star, X, Send, MessageCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useFeedbackStore } from '../../stores/useFeedbackStore';
+import TurnstileWidget, { getTurnstileSiteKey } from '../TurnstileWidget';
 
 /**
  * Anonymous post-download modal prompting users to leave a 1-5 star rating and short message.
@@ -18,17 +19,27 @@ export default function PostDownloadFeedbackModal({
   const [rating, setRating] = useState(5);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [message, setMessage] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (getTurnstileSiteKey() && !turnstileToken) {
+      toast.error('Please complete the security verification.');
+      return;
+    }
+
     const saved = await submitFeedback({
       rating,
       message,
-      downloadType
+      downloadType,
+      turnstileToken,
     });
     toast.success(`Thanks! Submitted anonymously as ${saved?.anonymousUserId || 'User'}`);
     setRating(5);
     setMessage('');
+    setTurnstileToken('');
+    setTurnstileResetKey((prev) => prev + 1);
     onClose();
   };
 
@@ -127,6 +138,17 @@ export default function PostDownloadFeedbackModal({
                 }`}
               />
             </div>
+
+            <TurnstileWidget
+              darkMode={darkMode}
+              resetKey={turnstileResetKey}
+              onVerify={(token) => setTurnstileToken(token)}
+              onExpire={() => setTurnstileToken('')}
+              onError={() => {
+                setTurnstileToken('');
+                toast.error('Security verification failed to load.');
+              }}
+            />
 
             <div className="flex items-center justify-end gap-2.5">
               <button

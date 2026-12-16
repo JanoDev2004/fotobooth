@@ -62,12 +62,13 @@ export const useAuthStore = create((set) => ({
     }
   },
 
-  login: async (email, password) => {
+  login: async (email, password, turnstileToken = "") => {
     set({ loading: true });
     try {
       const res = await axiosInstance.post("/auth/login", {
         email: String(email || "").toLowerCase().trim(),
         password,
+        turnstileToken,
       });
       const safeUser = formatUser(res.data?.user || res.data);
       if (!safeUser || safeUser.role !== "admin") {
