@@ -30,6 +30,7 @@ export default function AdminLogin() {
   const [formError, setFormError] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [turnstileActive, setTurnstileActive] = useState(false);
 
   // Target route to return to after login
   const from = location.state?.from?.pathname || '/admin/dashboard';
@@ -42,10 +43,14 @@ export default function AdminLogin() {
   }, [user, isAdmin, navigate, from]);
 
   const handleChange = (e) => {
+    const nextValue = e.target.value;
     setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value,
+      [e.target.name]: nextValue,
     }));
+    if (nextValue.trim().length > 0 && !turnstileActive) {
+      setTurnstileActive(true);
+    }
     if (formError) setFormError('');
   };
 
@@ -59,6 +64,7 @@ export default function AdminLogin() {
     }
 
     if (getTurnstileSiteKey() && !turnstileToken) {
+      if (!turnstileActive) setTurnstileActive(true);
       setFormError('Please complete the security verification.');
       return;
     }
@@ -225,20 +231,22 @@ export default function AdminLogin() {
               </div>
             </div>
 
-            {/* Cloudflare Turnstile */}
-            <TurnstileWidget
-              darkMode={darkMode}
-              resetKey={turnstileResetKey}
-              onVerify={(token) => {
-                setTurnstileToken(token);
-                if (formError) setFormError('');
-              }}
-              onExpire={() => setTurnstileToken('')}
-              onError={() => {
-                setTurnstileToken('');
-                setFormError('Security verification failed to load. Please refresh and try again.');
-              }}
-            />
+            {/* Cloudflare Turnstile (activates only after user input or submit) */}
+            {turnstileActive && (
+              <TurnstileWidget
+                darkMode={darkMode}
+                resetKey={turnstileResetKey}
+                onVerify={(token) => {
+                  setTurnstileToken(token);
+                  if (formError) setFormError('');
+                }}
+                onExpire={() => setTurnstileToken('')}
+                onError={() => {
+                  setTurnstileToken('');
+                  setFormError('Security verification failed to load. Please refresh and try again.');
+                }}
+              />
+            )}
 
             {/* Submit Button */}
             <button

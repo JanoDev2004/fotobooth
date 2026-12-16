@@ -21,10 +21,12 @@ export default function PostDownloadFeedbackModal({
   const [message, setMessage] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [turnstileActive, setTurnstileActive] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (getTurnstileSiteKey() && !turnstileToken) {
+      if (!turnstileActive) setTurnstileActive(true);
       toast.error('Please complete the security verification.');
       return;
     }
@@ -40,6 +42,7 @@ export default function PostDownloadFeedbackModal({
     setMessage('');
     setTurnstileToken('');
     setTurnstileResetKey((prev) => prev + 1);
+    setTurnstileActive(false);
     onClose();
   };
 
@@ -101,7 +104,10 @@ export default function PostDownloadFeedbackModal({
                       type="button"
                       onMouseEnter={() => setHoveredRating(star)}
                       onMouseLeave={() => setHoveredRating(0)}
-                      onClick={() => setRating(star)}
+                      onClick={() => {
+                        setRating(star);
+                        if (!turnstileActive) setTurnstileActive(true);
+                      }}
                       aria-label={`Rate ${star} stars`}
                       className="p-1 transition-transform hover:scale-115 active:scale-95 cursor-pointer"
                     >
@@ -129,7 +135,13 @@ export default function PostDownloadFeedbackModal({
               <textarea
                 rows={3}
                 value={message}
-                onChange={(e) => setMessage(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setMessage(val);
+                  if (val.trim().length > 0 && !turnstileActive) {
+                    setTurnstileActive(true);
+                  }
+                }}
                 placeholder="Share what your experience was like or how we can improve the website..."
                 className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs outline-none resize-none transition-colors ${
                   darkMode
@@ -139,16 +151,18 @@ export default function PostDownloadFeedbackModal({
               />
             </div>
 
-            <TurnstileWidget
-              darkMode={darkMode}
-              resetKey={turnstileResetKey}
-              onVerify={(token) => setTurnstileToken(token)}
-              onExpire={() => setTurnstileToken('')}
-              onError={() => {
-                setTurnstileToken('');
-                toast.error('Security verification failed to load.');
-              }}
-            />
+            {turnstileActive && (
+              <TurnstileWidget
+                darkMode={darkMode}
+                resetKey={turnstileResetKey}
+                onVerify={(token) => setTurnstileToken(token)}
+                onExpire={() => setTurnstileToken('')}
+                onError={() => {
+                  setTurnstileToken('');
+                  toast.error('Security verification failed to load.');
+                }}
+              />
+            )}
 
             <div className="flex items-center justify-end gap-2.5">
               <button

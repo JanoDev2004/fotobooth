@@ -24,6 +24,7 @@ export default function RecommendationsPage() {
   const [lastSubmittedId, setLastSubmittedId] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [turnstileActive, setTurnstileActive] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -33,6 +34,7 @@ export default function RecommendationsPage() {
     }
 
     if (getTurnstileSiteKey() && !turnstileToken) {
+      if (!turnstileActive) setTurnstileActive(true);
       toast.error('Please complete the security verification.');
       return;
     }
@@ -50,6 +52,7 @@ export default function RecommendationsPage() {
     setMessage('');
     setTurnstileToken('');
     setTurnstileResetKey((prev) => prev + 1);
+    setTurnstileActive(false);
   };
 
   return (
@@ -136,7 +139,13 @@ export default function RecommendationsPage() {
                 required
                 rows={4}
                 value={message}
-                onChange={(e) => setMessage(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setMessage(val);
+                  if (val.trim().length > 0 && !turnstileActive) {
+                    setTurnstileActive(true);
+                  }
+                }}
                 placeholder="Share a suggestion or let us know how your photobooth experience was..."
                 className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs outline-none resize-none transition-colors ${
                   darkMode
@@ -146,16 +155,18 @@ export default function RecommendationsPage() {
               />
             </div>
 
-            <TurnstileWidget
-              darkMode={darkMode}
-              resetKey={turnstileResetKey}
-              onVerify={(token) => setTurnstileToken(token)}
-              onExpire={() => setTurnstileToken('')}
-              onError={() => {
-                setTurnstileToken('');
-                toast.error('Security verification failed to load.');
-              }}
-            />
+            {turnstileActive && (
+              <TurnstileWidget
+                darkMode={darkMode}
+                resetKey={turnstileResetKey}
+                onVerify={(token) => setTurnstileToken(token)}
+                onExpire={() => setTurnstileToken('')}
+                onError={() => {
+                  setTurnstileToken('');
+                  toast.error('Security verification failed to load.');
+                }}
+              />
+            )}
 
             <button
               type="submit"
