@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 560" width="540" height="1680">
+  <defs>
+    <!-- Moody Blurred Warm-Sienna & Espresso Backdrop -->
+    <linearGradient id="player-base-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a1d1b" />
+      <stop offset="50%" stop-color="#3a231e" />
+      <stop offset="100%" stop-color="#211413" />
+    </linearGradient>
+
+    <radialGradient id="amber-glow-bottom" cx="25%" cy="92%" r="65%">
+      <stop offset="0%" stop-color="#9c3f1f" stop-opacity="0.88" />
+      <stop offset="55%" stop-color="#692716" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#211413" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="mocha-glow-mid" cx="85%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#6e4a40" stop-opacity="0.65" />
+      <stop offset="60%" stop-color="#3c2621" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#2a1d1b" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Base Atmospheric Gradient -->
+  <rect x="0" y="0" width="180" height="560" fill="url(#player-base-bg)" />
+  <rect x="0" y="0" width="180" height="560" fill="url(#mocha-glow-mid)" />
+  <rect x="0" y="0" width="180" height="560" fill="url(#amber-glow-bottom)" />
+
+  <!-- Subtle Side Watermark -->
+  <text
+    x="7"
+    y="302"
+    text-anchor="middle"
+    font-family="Arial, sans-serif"
+    font-size="4.4"
+    letter-spacing="0.4"
+    fill="#ffffff"
+    opacity="0.55"
+    transform="rotate(-90 7 302)"
+  >@foto.booth</text>
+
+  <!-- 4 Photo Slot Backdrops (visible before photos load) -->
+  <rect x="13" y="13" width="154" height="111" rx="8" fill="#1b1211" />
+  <rect x="13" y="130" width="154" height="111" rx="8" fill="#1b1211" />
+  <rect x="13" y="247" width="154" height="111" rx="8" fill="#1b1211" />
+  <rect x="13" y="364" width="154" height="111" rx="8" fill="#1b1211" />
+
+  <!-- Frosted Glass Music Player Card -->
+  <rect
+    x="10"
+    y="483"
+    width="160"
+    height="66"
+    rx="10"
+    fill="#180b08"
+    fill-opacity="0.42"
+    stroke="#ffffff"
+    stroke-opacity="0.12"
+    stroke-width="0.7"
+  />
+
+  <!-- Song Title, Artist & Year -->
+  <text x="90" y="497" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="7.5" font-weight="700" fill="#ffffff">Here With Me</text>
+  <text x="90" y="505.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="6.1" font-weight="500" fill="#ffffff" opacity="0.72">d4vd</text>
+  <text x="162" y="497" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="4.8" font-weight="600" fill="#ffffff" opacity="0.55">2025</text>
+
+  <!-- Progress Bar & Timestamps -->
+  <text x="17" y="517.5" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="4.6" font-weight="500" fill="#ffffff" opacity="0.68">1:29</text>
+  <rect x="32" y="514.8" width="113" height="2.4" rx="1.2" fill="#ffffff" fill-opacity="0.22" />
+  <rect x="32" y="514.8" width="46" height="2.4" rx="1.2" fill="#ffffff" fill-opacity="0.88" />
+  <circle cx="78" cy="516" r="2.2" fill="#ffffff" />
+  <text x="163" y="517.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="4.6" font-weight="500" fill="#ffffff" opacity="0.68">-2:33</text>
+
+  <!-- Media Controls: Rewind | Pause | Fast Forward -->
+  <!-- Rewind << -->
+  <g transform="translate(55, 533)" fill="#ffffff" opacity="0.95">
+    <polygon points="0,0 6.5,-4.2 6.5,4.2" />
+    <polygon points="-6.5,0 0,-4.2 0,4.2" />
+  </g>
+
+  <!-- Pause || -->
+  <g transform="translate(90, 533)" fill="#ffffff">
+    <rect x="-4.5" y="-6.2" width="3.2" height="12.4" rx="0.9" />
+    <rect x="1.3" y="-6.2" width="3.2" height="12.4" rx="0.9" />
+  </g>
+
+  <!-- Fast Forward >> -->
+  <g transform="translate(125, 533)" fill="#ffffff" opacity="0.95">
+    <polygon points="0,0 -6.5,-4.2 -6.5,4.2" />
+    <polygon points="6.5,0 0,-4.2 0,4.2" />
+  </g>
+
+  <!-- Audio Output / AirPlay Circle Icon -->
+  <g transform="translate(154, 533)" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="0.9">
+    <circle cx="0" cy="0" r="4.8" />
+    <path d="M -2.2,2.5 L 0,-1 L 2.2,2.5 Z" fill="#ffffff" fill-opacity="0.7" stroke="none" />
+  </g>
+</svg>

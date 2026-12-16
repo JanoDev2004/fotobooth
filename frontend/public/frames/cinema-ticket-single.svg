@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 540" width="540" height="1620">
+  <defs>
+    <!-- Single Ticket Scalloped Top & Bottom Cutout Mask -->
+    <mask id="single-ticket-mask">
+      <rect x="0" y="0" width="180" height="540" fill="#ffffff" />
+      <!-- Top scalloped notches -->
+      <circle cx="7.5" cy="0" r="4.8" fill="#000000" />
+      <circle cx="22.5" cy="0" r="4.8" fill="#000000" />
+      <circle cx="37.5" cy="0" r="4.8" fill="#000000" />
+      <circle cx="52.5" cy="0" r="4.8" fill="#000000" />
+      <circle cx="67.5" cy="0" r="4.8" fill="#000000" />
+      <circle cx="82.5" cy="0" r="4.8" fill="#000000" />
+      <circle cx="97.5" cy="0" r="4.8" fill="#000000" />
+      <circle cx="112.5" cy="0" r="4.8" fill="#000000" />
+      <circle cx="127.5" cy="0" r="4.8" fill="#000000" />
+      <circle cx="142.5" cy="0" r="4.8" fill="#000000" />
+      <circle cx="157.5" cy="0" r="4.8" fill="#000000" />
+      <circle cx="172.5" cy="0" r="4.8" fill="#000000" />
+      <!-- Bottom scalloped notches -->
+      <circle cx="7.5" cy="540" r="4.8" fill="#000000" />
+      <circle cx="22.5" cy="540" r="4.8" fill="#000000" />
+      <circle cx="37.5" cy="540" r="4.8" fill="#000000" />
+      <circle cx="52.5" cy="540" r="4.8" fill="#000000" />
+      <circle cx="67.5" cy="540" r="4.8" fill="#000000" />
+      <circle cx="82.5" cy="540" r="4.8" fill="#000000" />
+      <circle cx="97.5" cy="540" r="4.8" fill="#000000" />
+      <circle cx="112.5" cy="540" r="4.8" fill="#000000" />
+      <circle cx="127.5" cy="540" r="4.8" fill="#000000" />
+      <circle cx="142.5" cy="540" r="4.8" fill="#000000" />
+      <circle cx="157.5" cy="540" r="4.8" fill="#000000" />
+      <circle cx="172.5" cy="540" r="4.8" fill="#000000" />
+    </mask>
+
+    <!-- 5-point Red Star -->
+    <polygon id="red-star" points="0,-4.6 1.38,-1.6 4.6,-1.3 2.15,0.95 2.9,4.2 0,2.4 -2.9,4.2 -2.15,0.95 -4.6,-1.3 -1.38,-1.6" fill="#b91c1c" />
+
+    <!-- Barcode Pattern (110px wide, 34px tall) -->
+    <g id="ticket-barcode" fill="#1c1917">
+      <rect x="0" y="0" width="2.4" height="34" />
+      <rect x="4.2" y="0" width="1.1" height="34" />
+      <rect x="7" y="0" width="3.5" height="34" />
+      <rect x="12.8" y="0" width="1.4" height="34" />
+      <rect x="16.4" y="0" width="1.8" height="34" />
+      <rect x="20" y="0" width="2.9" height="34" />
+      <rect x="24.6" y="0" width="1.1" height="34" />
+      <rect x="28" y="0" width="3.8" height="34" />
+      <rect x="34" y="0" width="1.4" height="34" />
+      <rect x="37.5" y="0" width="2.4" height="34" />
+      <rect x="41.6" y="0" width="1.1" height="34" />
+      <rect x="44.5" y="0" width="4" height="34" />
+      <rect x="50.5" y="0" width="1.2" height="34" />
+      <rect x="54" y="0" width="2.4" height="34" />
+      <rect x="58" y="0" width="1.7" height="34" />
+      <rect x="62" y="0" width="3.2" height="34" />
+      <rect x="67.2" y="0" width="1.2" height="34" />
+      <rect x="70.8" y="0" width="2.1" height="34" />
+      <rect x="74.8" y="0" width="3.7" height="34" />
+      <rect x="80.6" y="0" width="1.2" height="34" />
+      <rect x="83.6" y="0" width="2.6" height="34" />
+      <rect x="88.2" y="0" width="1.4" height="34" />
+      <rect x="91.6" y="0" width="3.5" height="34" />
+      <rect x="97" y="0" width="1.2" height="34" />
+      <rect x="100" y="0" width="2.9" height="34" />
+      <rect x="104.8" y="0" width="1.1" height="34" />
+      <rect x="107.6" y="0" width="2.4" height="34" />
+    </g>
+  </defs>
+
+  <!-- Cream Ticket Body (Transparent outside scalloped edges) -->
+  <rect x="0" y="0" width="180" height="540" fill="#e8d4ae" mask="url(#single-ticket-mask)" />
+
+  <!-- Ticket Header & 3 Stars -->
+  <text x="90" y="23" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="9.5" font-weight="600" letter-spacing="0.9" fill="#3d2419">RAYAKAN DENGAN MERAYA</text>
+  <use href="#red-star" x="76" y="36" />
+  <use href="#red-star" x="90" y="36" />
+  <use href="#red-star" x="104" y="36" />
+
+  <!-- 4 Photo Window Backdrops -->
+  <rect x="12" y="50" width="156" height="98" rx="8" fill="#3b0a0d" />
+  <rect x="12" y="153" width="156" height="98" rx="8" fill="#3b0a0d" />
+  <rect x="12" y="256" width="156" height="98" rx="8" fill="#3b0a0d" />
+  <rect x="12" y="359" width="156" height="98" rx="8" fill="#3b0a0d" />
+
+  <!-- Zigzag Divider Line -->
+  <polyline
+    points="5,468 10,464.5 15,468 20,464.5 25,468 30,464.5 35,468 40,464.5 45,468 50,464.5 55,468 60,464.5 65,468 70,464.5 75,468 80,464.5 85,468 90,464.5 95,468 100,464.5 105,468 110,464.5 115,468 120,464.5 125,468 130,464.5 135,468 140,464.5 145,468 150,464.5 155,468 160,464.5 165,468 170,464.5 175,468"
+    fill="none"
+    stroke="#8b1d1f"
+    stroke-width="1.5"
+    stroke-linejoin="round"
+  />
+
+  <!-- Barcode & Digits -->
+  <use href="#ticket-barcode" x="35" y="476" />
+  <text x="90" y="523" text-anchor="middle" font-family="'Courier New', monospace" font-size="8.5" font-weight="700" letter-spacing="1.4" fill="#292524">5   29 01 20 25 0</text>
+</svg>

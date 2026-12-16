@@ -1,0 +1,32 @@
+import { Router } from 'express';
+import {
+  createFeedback,
+  getPublicRecommendations,
+  getFeaturedFeedback,
+  getAllFeedback,
+  updateFeedbackStatus,
+  toggleFeaturedFeedback,
+  deleteFeedback,
+} from '../controllers/feedback.controller.js';
+import { protectRoute, requireAdmin } from '../middleware/auth.middleware.js';
+
+const router = Router();
+
+/**
+ * Feedback Routes (/api/feedback)
+ */
+
+// Public: Submit anonymous post-download rating + message
+router.post('/', createFeedback);
+
+// Public: Read recent & featured feedback
+router.get('/public', getPublicRecommendations);
+router.get('/featured', getFeaturedFeedback);
+
+// Admin: View all feedback submissions, mark unread/read, feature on home page, or delete
+router.get('/', protectRoute, requireAdmin, getAllFeedback);
+router.patch('/:id/status', protectRoute, requireAdmin, updateFeedbackStatus);
+router.patch('/:id/featured', protectRoute, requireAdmin, toggleFeaturedFeedback);
+router.delete('/:id', protectRoute, requireAdmin, deleteFeedback);
+
+export default router;

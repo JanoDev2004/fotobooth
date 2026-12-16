@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 560" width="540" height="1680">
+  <defs>
+    <radialGradient id="denim-glow" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#3a6094" />
+      <stop offset="55%" stop-color="#274775" />
+      <stop offset="100%" stop-color="#182c4f" />
+    </radialGradient>
+  </defs>
+
+  <!-- Crisp Off-White Frame Paper -->
+  <rect x="0" y="0" width="180" height="560" fill="#f5f7fb" />
+
+  <!-- Subtle Textured Blue Backdrops inside each Slot (visible before photos load) -->
+  <rect x="10" y="14" width="160" height="114" fill="url(#denim-glow)" />
+  <rect x="10" y="134" width="160" height="114" fill="url(#denim-glow)" />
+  <rect x="10" y="254" width="160" height="114" fill="url(#denim-glow)" />
+  <rect x="10" y="374" width="160" height="114" fill="url(#denim-glow)" />
+</svg>

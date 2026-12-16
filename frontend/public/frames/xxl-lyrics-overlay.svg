@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 560" width="540" height="1680">
+  <!-- Crisp Cobalt Blue Borders around the 4 Photo Slots -->
+  <rect x="10" y="14" width="160" height="114" fill="none" stroke="#2c3f87" stroke-width="1.4" />
+  <rect x="10" y="134" width="160" height="114" fill="none" stroke="#2c3f87" stroke-width="1.4" />
+  <rect x="10" y="254" width="160" height="114" fill="none" stroke="#2c3f87" stroke-width="1.4" />
+  <rect x="10" y="374" width="160" height="114" fill="none" stroke="#2c3f87" stroke-width="1.4" />
+
+  <!-- Lyric 1 (Left, overlapping seam between Photo 1 & 2) -->
+  <g font-family="'Comic Sans MS', 'Trebuchet MS', cursive, sans-serif" font-size="9.5" font-weight="700" stroke="#223273" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke fill" fill="#ffffff">
+    <text x="6" y="126">I still remember,</text>
+    <text x="6" y="139">I will forever</text>
+  </g>
+
+  <!-- Concentric Swirl / Spiral (Right, overlapping seam between Photo 1 & 2) -->
+  <g transform="translate(148, 131)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 0,0 c 2,-2 5,-1 5,2 c 0,4 -5,6 -9,4 c -5,-2 -6,-9 -3,-13 c 4,-5 12,-5 16,0 c 5,6 4,15 -2,19 c -7,5 -17,3 -21,-4 c -4,-8 -1,-18 7,-22" stroke="#223273" stroke-width="3.6" />
+    <path d="M 0,0 c 2,-2 5,-1 5,2 c 0,4 -5,6 -9,4 c -5,-2 -6,-9 -3,-13 c 4,-5 12,-5 16,0 c 5,6 4,15 -2,19 c -7,5 -17,3 -21,-4 c -4,-8 -1,-18 7,-22" stroke="#ffffff" stroke-width="1.7" />
+  </g>
+
+  <!-- Hand-drawn Stars (Left, overlapping seam between Photo 2 & 3) -->
+  <g stroke="#223273" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke fill" fill="#ffffff">
+    <!-- Big tilted star -->
+    <polygon points="15,240 17.8,246.5 24.8,247.2 19.5,251.8 21.1,258.6 15,255 8.9,258.6 10.5,251.8 5.2,247.2 12.2,246.5" transform="rotate(-14 15 250)" />
+    <!-- Top small star -->
+    <polygon points="36,235 37.5,238.5 41.2,238.8 38.4,241.3 39.2,245 36,243 32.8,245 33.6,241.3 30.8,238.8 34.5,238.5" transform="rotate(10 36 240)" />
+    <!-- Bottom small star -->
+    <polygon points="34,254 35.6,257.6 39.5,258 36.5,260.6 37.4,264.4 34,262.4 30.6,264.4 31.5,260.6 28.5,258 32.4,257.6" transform="rotate(-8 34 259)" />
+  </g>
+
+  <!-- Lyric 2 (Right, overlapping seam between Photo 2 & 3) -->
+  <g font-family="'Comic Sans MS', 'Trebuchet MS', cursive, sans-serif" font-size="9.2" font-weight="700" text-anchor="end" stroke="#223273" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke fill" fill="#ffffff">
+    <text x="174" y="246">Backseat secrets,</text>
+    <text x="174" y="259">we won't ever tell.</text>
+  </g>
+
+  <!-- Lyric 3 (Left, overlapping seam between Photo 3 & 4) -->
+  <g font-family="'Comic Sans MS', 'Trebuchet MS', cursive, sans-serif" font-size="9.4" font-weight="700" stroke="#223273" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke fill" fill="#ffffff">
+    <text x="6" y="370">I miss you double XL</text>
+  </g>
+
+  <!-- Hand-drawn Sparkles / Starbursts (Right, overlapping seam between Photo 3 & 4) -->
+  <g stroke="#223273" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" paint-order="stroke fill" fill="#ffffff">
+    <!-- Left 4-point sparkle -->
+    <path d="M 142,356 L 144,363 L 151,365 L 144,367 L 142,374 L 140,367 L 133,365 L 140,363 Z" transform="rotate(-12 142 365)" />
+    <!-- Right starburst -->
+    <path d="M 159,367 L 160.8,373.5 L 167,375 L 160.8,376.8 L 159,383 L 157.2,376.8 L 151,375 L 157.2,373.5 Z" transform="rotate(18 159 375)" />
+    <!-- Small accent dots -->
+    <circle cx="152" cy="360" r="1.4" />
+    <circle cx="136" cy="378" r="1.2" />
+    <circle cx="149" cy="381" r="1.1" />
+  </g>
+
+  <!-- Big Handwritten "XXL" overlapping bottom-right of Photo 4 -->
+  <g transform="translate(143, 492) rotate(-3)">
+    <text x="0" y="0" text-anchor="middle" font-family="'Comic Sans MS', 'Trebuchet MS', cursive, sans-serif" font-size="25" font-weight="900" letter-spacing="1" fill="#2c3f87" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke fill">XXL</text>
+  </g>
+
+  <!-- Bottom-Left Footer: ROBLOX / PHOTOBOOTH -->
+  <g transform="translate(10, 502)" fill="#2c3f87">
+    <!-- R -->
+    <text x="0" y="13" font-family="'Arial Black', Impact, sans-serif" font-size="13.5" font-weight="900" letter-spacing="0.4">R</text>
+    <!-- Tilted O square -->
+    <g transform="translate(16.5, 8) rotate(-14)">
+      <rect x="-5" y="-5" width="10" height="10" fill="#2c3f87" />
+      <rect x="-1.8" y="-1.8" width="3.6" height="3.6" fill="#f5f7fb" />
+    </g>
+    <!-- BL -->
+    <text x="23" y="13" font-family="'Arial Black', Impact, sans-serif" font-size="13.5" font-weight="900" letter-spacing="0.4">BL</text>
+    <!-- Second Tilted O square -->
+    <g transform="translate(49.5, 8) rotate(-14)">
+      <rect x="-5" y="-5" width="10" height="10" fill="#2c3f87" />
+      <rect x="-1.8" y="-1.8" width="3.6" height="3.6" fill="#f5f7fb" />
+    </g>
+    <!-- X -->
+    <text x="56" y="13" font-family="'Arial Black', Impact, sans-serif" font-size="13.5" font-weight="900" letter-spacing="0.4">X</text>
+
+    <!-- PHOTOBOOTH subtitle -->
+    <text x="0.5" y="23.5" font-family="'Trebuchet MS', Arial, sans-serif" font-size="7.5" font-weight="800" letter-spacing="1.2" fill="#1e293b">PHOTOBOOTH</text>
+  </g>
+</svg>

@@ -1,0 +1,28 @@
+export const STICKER_PACKS = [
+  {
+    id: 'cats',
+    name: 'Cat Stickers',
+    description: '17 cute cat stamps & stickers',
+    icon: '🐱',
+    cover: '/stickers/cats/cat_sticker_01.png',
+    stickers: [
+      { id: 'cat-01', name: 'Curious Cat', src: '/stickers/cats/cat_sticker_01.png' },
+      { id: 'cat-02', name: 'Playful Cat', src: '/stickers/cats/cat_sticker_02.png' },
+      { id: 'cat-03', name: 'Happy Cat', src: '/stickers/cats/cat_sticker_03.png' },
+      { id: 'cat-04', name: 'Sleepy Cat', src: '/stickers/cats/cat_sticker_04.png' },
+      { id: 'cat-05', name: 'Cheeky Cat', src: '/stickers/cats/cat_sticker_05.png' },
+      { id: 'cat-06', name: 'Kawaii Cat', src: '/stickers/cats/cat_sticker_06.png' },
+      { id: 'cat-07', name: 'Surprised Cat', src: '/stickers/cats/cat_sticker_07.png' },
+      { id: 'cat-08', name: 'Sweet Cat', src: '/stickers/cats/cat_sticker_08.png' },
+      { id: 'cat-09', name: 'Silly Cat', src: '/stickers/cats/cat_sticker_09.png' },
+      { id: 'cat-10', name: 'Sneaky Cat', src: '/stickers/cats/cat_sticker_10.png' },
+      { id: 'cat-11', name: 'Cozy Cat', src: '/stickers/cats/cat_sticker_11.png' },
+      { id: 'cat-12', name: 'Fluffy Cat', src: '/stickers/cats/cat_sticker_12.png' },
+      { id: 'cat-13', name: 'Winking Cat', src: '/stickers/cats/cat_sticker_13.png' },
+      { id: 'cat-14', name: 'Chubby Cat', src: '/stickers/cats/cat_sticker_14.png' },
+      { id: 'cat-15', name: 'Party Cat', src: '/stickers/cats/cat_sticker_15.png' },
+      { id: 'cat-16', name: 'Lazy Cat', src: '/stickers/cats/cat_sticker_16.png' },
+      { id: 'cat-shark', name: 'Shark Cat', src: '/stickers/cats/Grumpy Cat in Shark Costume.png' },
+    ],
+  },
+];

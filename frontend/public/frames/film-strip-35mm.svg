@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 540" width="540" height="1620">
+  <defs>
+    <!-- Sprocket Holes Cutout Mask (21 holes per side) -->
+    <mask id="film-sprockets-mask">
+      <rect x="0" y="0" width="180" height="540" fill="#ffffff" />
+      <!-- Left Rail Sprocket Holes (x=8, w=10, h=14, rx=3) -->
+      <rect x="8" y="8" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="33" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="58" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="83" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="108" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="133" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="158" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="183" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="208" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="233" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="258" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="283" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="308" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="333" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="358" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="383" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="408" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="433" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="458" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="483" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="8" y="508" width="10" height="14" rx="3" fill="#000000" />
+
+      <!-- Right Rail Sprocket Holes (x=162, w=10, h=14, rx=3) -->
+      <rect x="162" y="8" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="33" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="58" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="83" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="108" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="133" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="158" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="183" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="208" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="233" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="258" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="283" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="308" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="333" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="358" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="383" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="408" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="433" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="458" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="483" width="10" height="14" rx="3" fill="#000000" />
+      <rect x="162" y="508" width="10" height="14" rx="3" fill="#000000" />
+    </mask>
+  </defs>
+
+  <!-- Deep Matte Warm-Black Film Base with Transparent Sprockets -->
+  <rect x="0" y="0" width="180" height="540" fill="#1a1412" mask="url(#film-sprockets-mask)" />
+
+  <!-- Subtle Photo Frame Window Backdrops -->
+  <rect x="27" y="17" width="126" height="116" rx="2" fill="#110d0c" />
+  <rect x="27" y="147" width="126" height="116" rx="2" fill="#110d0c" />
+  <rect x="27" y="277" width="126" height="116" rx="2" fill="#110d0c" />
+  <rect x="27" y="407" width="126" height="116" rx="2" fill="#110d0c" />
+
+  <!-- Kodak-Style Amber Edge Markings (Left Rail) -->
+  <g fill="#e09f3e" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="6.8" text-anchor="middle">
+    <text x="4.5" y="75" transform="rotate(-90 4.5 75)">4</text>
+    <text x="4.5" y="335" transform="rotate(-90 4.5 335)">3</text>
+  </g>
+
+  <!-- Kodak-Style Amber Edge Markings (Right Rail) -->
+  <g fill="#e09f3e" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="6.8" text-anchor="middle">
+    <text x="175.5" y="75" transform="rotate(-90 175.5 75)">4</text>
+
+    <!-- Arrow + 3A -->
+    <polygon points="175.5,213 173.4,203 177.6,203" fill="none" stroke="#e09f3e" stroke-width="0.9" />
+    <text x="175.5" y="196" transform="rotate(-90 175.5 196)" font-size="5.6">3A</text>
+
+    <text x="175.5" y="335" transform="rotate(-90 175.5 335)">3</text>
+
+    <!-- Arrow + 2A -->
+    <polygon points="175.5,472 173.4,462 177.6,462" fill="none" stroke="#e09f3e" stroke-width="0.9" />
+    <text x="175.5" y="455" transform="rotate(-90 175.5 455)" font-size="5.6">2A</text>
+  </g>
+</svg>
