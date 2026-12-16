@@ -28,9 +28,8 @@ export default function AdminLogin() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState('');
-  const [turnstileToken, setTurnstileToken] = useState('');
+  const [pendingSubmit, setPendingSubmit] = useState(false);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
-  const [turnstileActive, setTurnstileActive] = useState(false);
 
   // Target route to return to after login
   const from = location.state?.from?.pathname || '/admin/dashboard';
@@ -43,15 +42,21 @@ export default function AdminLogin() {
   }, [user, isAdmin, navigate, from]);
 
   const handleChange = (e) => {
-    const nextValue = e.target.value;
     setFormData((prev) => ({
       ...prev,
-      [e.target.name]: nextValue,
+      [e.target.name]: e.target.value,
     }));
-    if (nextValue.trim().length > 0 && !turnstileActive) {
-      setTurnstileActive(true);
-    }
     if (formError) setFormError('');
+  };
+
+  const executeLogin = async (token = '') => {
+    const loggedInUser = await login(formData.email.trim(), formData.password, token);
+    setPendingSubmit(false);
+    if (loggedInUser) {
+      navigate(from, { replace: true });
+    } else {
+      setTurnstileResetKey((prev) => prev + 1);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -63,19 +68,12 @@ export default function AdminLogin() {
       return;
     }
 
-    if (getTurnstileSiteKey() && !turnstileToken) {
-      if (!turnstileActive) setTurnstileActive(true);
-      setFormError('Please complete the security verification.');
+    if (getTurnstileSiteKey()) {
+      setPendingSubmit(true);
       return;
     }
 
-    const loggedInUser = await login(formData.email.trim(), formData.password, turnstileToken);
-    if (loggedInUser) {
-      navigate(from, { replace: true });
-    } else {
-      setTurnstileToken('');
-      setTurnstileResetKey((prev) => prev + 1);
-    }
+    await executeLogin('');
   };
 
   return (
@@ -231,18 +229,21 @@ export default function AdminLogin() {
               </div>
             </div>
 
-            {/* Cloudflare Turnstile (activates only after user input or submit) */}
-            {turnstileActive && (
+            {/* Cloudflare Turnstile (activates only after clicking Sign In) */}
+            {pendingSubmit && (
               <TurnstileWidget
                 darkMode={darkMode}
                 resetKey={turnstileResetKey}
                 onVerify={(token) => {
-                  setTurnstileToken(token);
                   if (formError) setFormError('');
+                  executeLogin(token);
                 }}
-                onExpire={() => setTurnstileToken('')}
+                onExpire={() => {
+                  setPendingSubmit(false);
+                  setFormError('Security verification expired. Please try again.');
+                }}
                 onError={() => {
-                  setTurnstileToken('');
+                  setPendingSubmit(false);
                   setFormError('Security verification failed to load. Please refresh and try again.');
                 }}
               />
@@ -251,13 +252,13 @@ export default function AdminLogin() {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || pendingSubmit}
               className="w-full mt-2 py-3 px-4 rounded-xl font-bold text-sm tracking-wide bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 active:scale-[0.99] text-white shadow-xs shadow-blue-500/25 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? (
+              {loading || pendingSubmit ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Authenticating...</span>
+                  <span>{pendingSubmit && !loading ? 'Verifying...' : 'Authenticating...'}</span>
                 </>
               ) : (
                 <>

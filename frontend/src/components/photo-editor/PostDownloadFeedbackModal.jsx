@@ -19,31 +19,32 @@ export default function PostDownloadFeedbackModal({
   const [rating, setRating] = useState(5);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [message, setMessage] = useState('');
-  const [turnstileToken, setTurnstileToken] = useState('');
+  const [pendingSubmit, setPendingSubmit] = useState(false);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
-  const [turnstileActive, setTurnstileActive] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (getTurnstileSiteKey() && !turnstileToken) {
-      if (!turnstileActive) setTurnstileActive(true);
-      toast.error('Please complete the security verification.');
-      return;
-    }
-
+  const executeSubmit = async (token = '') => {
     const saved = await submitFeedback({
       rating,
       message,
       downloadType,
-      turnstileToken,
+      turnstileToken: token,
     });
     toast.success(`Thanks! Submitted anonymously as ${saved?.anonymousUserId || 'User'}`);
     setRating(5);
     setMessage('');
-    setTurnstileToken('');
+    setPendingSubmit(false);
     setTurnstileResetKey((prev) => prev + 1);
-    setTurnstileActive(false);
     onClose();
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (getTurnstileSiteKey()) {
+      setPendingSubmit(true);
+      return;
+    }
+
+    await executeSubmit('');
   };
 
   return (
@@ -104,10 +105,7 @@ export default function PostDownloadFeedbackModal({
                       type="button"
                       onMouseEnter={() => setHoveredRating(star)}
                       onMouseLeave={() => setHoveredRating(0)}
-                      onClick={() => {
-                        setRating(star);
-                        if (!turnstileActive) setTurnstileActive(true);
-                      }}
+                      onClick={() => setRating(star)}
                       aria-label={`Rate ${star} stars`}
                       className="p-1 transition-transform hover:scale-115 active:scale-95 cursor-pointer"
                     >
@@ -135,13 +133,7 @@ export default function PostDownloadFeedbackModal({
               <textarea
                 rows={3}
                 value={message}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setMessage(val);
-                  if (val.trim().length > 0 && !turnstileActive) {
-                    setTurnstileActive(true);
-                  }
-                }}
+                onChange={(e) => setMessage(e.target.value)}
                 placeholder="Share what your experience was like or how we can improve the website..."
                 className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs outline-none resize-none transition-colors ${
                   darkMode
@@ -151,14 +143,17 @@ export default function PostDownloadFeedbackModal({
               />
             </div>
 
-            {turnstileActive && (
+            {pendingSubmit && (
               <TurnstileWidget
                 darkMode={darkMode}
                 resetKey={turnstileResetKey}
-                onVerify={(token) => setTurnstileToken(token)}
-                onExpire={() => setTurnstileToken('')}
+                onVerify={(token) => executeSubmit(token)}
+                onExpire={() => {
+                  setPendingSubmit(false);
+                  toast.error('Security verification expired. Please try again.');
+                }}
                 onError={() => {
-                  setTurnstileToken('');
+                  setPendingSubmit(false);
                   toast.error('Security verification failed to load.');
                 }}
               />
@@ -168,6 +163,7 @@ export default function PostDownloadFeedbackModal({
               <button
                 type="button"
                 onClick={onClose}
+                disabled={pendingSubmit}
                 className={`px-4 py-2 rounded-full text-xs font-bold cursor-pointer transition-colors ${
                   darkMode ? 'text-zinc-400 hover:bg-zinc-800' : 'text-zinc-600 hover:bg-zinc-100'
                 }`}
@@ -176,10 +172,11 @@ export default function PostDownloadFeedbackModal({
               </button>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-full text-xs font-black bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white shadow-md shadow-blue-500/25 flex items-center gap-1.5 cursor-pointer"
+                disabled={pendingSubmit}
+                className="px-5 py-2.5 rounded-full text-xs font-black bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white shadow-md shadow-blue-500/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Submit Feedback</span>
+                <span>{pendingSubmit ? 'Verifying...' : 'Submit Feedback'}</span>
               </button>
             </div>
           </motion.form>

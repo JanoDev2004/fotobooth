@@ -22,9 +22,24 @@ export default function RecommendationsPage() {
   const [hoveredRating, setHoveredRating] = useState(0);
   const [message, setMessage] = useState('');
   const [lastSubmittedId, setLastSubmittedId] = useState('');
-  const [turnstileToken, setTurnstileToken] = useState('');
+  const [pendingSubmit, setPendingSubmit] = useState(false);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
-  const [turnstileActive, setTurnstileActive] = useState(false);
+
+  const executeSubmit = async (token = '') => {
+    const saved = await submitFeedback({
+      rating,
+      message,
+      downloadType: 'website',
+      turnstileToken: token,
+    });
+
+    toast.success(`Submitted anonymously as ${saved?.anonymousUserId || 'User'}!`);
+    setLastSubmittedId(saved?.anonymousUserId || '');
+    setRating(5);
+    setMessage('');
+    setPendingSubmit(false);
+    setTurnstileResetKey((prev) => prev + 1);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -33,26 +48,12 @@ export default function RecommendationsPage() {
       return;
     }
 
-    if (getTurnstileSiteKey() && !turnstileToken) {
-      if (!turnstileActive) setTurnstileActive(true);
-      toast.error('Please complete the security verification.');
+    if (getTurnstileSiteKey()) {
+      setPendingSubmit(true);
       return;
     }
 
-    const saved = await submitFeedback({
-      rating,
-      message,
-      downloadType: 'website',
-      turnstileToken,
-    });
-
-    toast.success(`Submitted anonymously as ${saved?.anonymousUserId || 'User'}!`);
-    setLastSubmittedId(saved?.anonymousUserId || '');
-    setRating(5);
-    setMessage('');
-    setTurnstileToken('');
-    setTurnstileResetKey((prev) => prev + 1);
-    setTurnstileActive(false);
+    await executeSubmit('');
   };
 
   return (
@@ -139,13 +140,7 @@ export default function RecommendationsPage() {
                 required
                 rows={4}
                 value={message}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setMessage(val);
-                  if (val.trim().length > 0 && !turnstileActive) {
-                    setTurnstileActive(true);
-                  }
-                }}
+                onChange={(e) => setMessage(e.target.value)}
                 placeholder="Share a suggestion or let us know how your photobooth experience was..."
                 className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs outline-none resize-none transition-colors ${
                   darkMode
@@ -155,14 +150,17 @@ export default function RecommendationsPage() {
               />
             </div>
 
-            {turnstileActive && (
+            {pendingSubmit && (
               <TurnstileWidget
                 darkMode={darkMode}
                 resetKey={turnstileResetKey}
-                onVerify={(token) => setTurnstileToken(token)}
-                onExpire={() => setTurnstileToken('')}
+                onVerify={(token) => executeSubmit(token)}
+                onExpire={() => {
+                  setPendingSubmit(false);
+                  toast.error('Security verification expired. Please try again.');
+                }}
                 onError={() => {
-                  setTurnstileToken('');
+                  setPendingSubmit(false);
                   toast.error('Security verification failed to load.');
                 }}
               />
@@ -170,10 +168,11 @@ export default function RecommendationsPage() {
 
             <button
               type="submit"
-              className="w-full py-3 rounded-full bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white font-black text-xs sm:text-sm shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2 cursor-pointer transition-all"
+              disabled={pendingSubmit}
+              className="w-full py-3 rounded-full bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white font-black text-xs sm:text-sm shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Send className="w-4 h-4" />
-              <span>Submit Anonymously</span>
+              <span>{pendingSubmit ? 'Verifying & Submitting...' : 'Submit Anonymously'}</span>
             </button>
           </motion.form>
 
