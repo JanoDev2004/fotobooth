@@ -10,6 +10,7 @@ import {
 } from '../controllers/feedback.controller.js';
 import { protectRoute, requireAdmin } from '../middleware/auth.middleware.js';
 import { verifyTurnstile } from '../middleware/turnstile.middleware.js';
+import { hourlySubmissionLimiter } from '../middleware/rateLimit.middleware.js';
 
 const router = Router();
 
@@ -18,7 +19,7 @@ const router = Router();
  */
 
 // Public: Submit anonymous post-download rating + message
-router.post('/', verifyTurnstile, createFeedback);
+router.post('/', hourlySubmissionLimiter, verifyTurnstile, createFeedback);
 
 // Public: Read recent & featured feedback
 router.get('/public', getPublicRecommendations);
