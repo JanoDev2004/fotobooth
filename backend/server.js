@@ -92,9 +92,9 @@ app.use('/api/feedback', feedbackRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/analytics', analyticsRoutes);
 
-// Serve built frontend in production (single-service deployment on Render)
+// Serve built frontend (single-service fullstack deployment on Render)
 const frontendDistPath = path.resolve(__dirname, '../frontend/dist');
-if (process.env.NODE_ENV === 'production' && fs.existsSync(frontendDistPath)) {
+if (fs.existsSync(frontendDistPath)) {
   app.use(express.static(frontendDistPath));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api')) {
