@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Star, Send, CheckCircle2, Sparkles } from 'lucide-react';
+import { Star, Send, CheckCircle2, Sparkles, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePhotoboothStore } from '../stores/usePhotoboothStore';
 import { useFeedbackStore } from '../stores/useFeedbackStore';
@@ -120,7 +120,7 @@ export default function RecommendationsPage() {
               darkMode ? 'text-zinc-400' : 'text-zinc-500'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <MessageSquare className="w-3.5 h-3.5" />
             <span>Anonymous Website Feedback</span>
           </span>
 
