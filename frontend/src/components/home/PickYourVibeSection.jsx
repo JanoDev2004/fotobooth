@@ -47,26 +47,31 @@ export default function PickYourVibeSection({ onStart }) {
   }, [publishedFrames]);
 
   return (
-    <section id="pick-your-vibe" className="w-full max-w-6xl mx-auto px-4">
-      <div className="text-center mb-10">
-        <span className="text-[11px] font-black uppercase tracking-[0.25em] text-blue-500">
-          PICK YOUR VIBE
-        </span>
-        <h2 className="text-3xl md:text-4xl font-extrabold mt-2 tracking-tight">
-          10+ layouts & frames
-        </h2>
+    <section id="pick-your-vibe" className="w-full max-w-6xl mx-auto px-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+        <div>
+          <span
+            className={`text-[11px] font-black uppercase tracking-[0.28em] ${
+              darkMode ? 'text-zinc-400' : 'text-zinc-500'
+            }`}
+          >
+            PICK YOUR VIBE
+          </span>
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black mt-2 tracking-tight">
+            10+ layouts & frames
+          </h2>
+        </div>
         <p
-          className={`text-xs md:text-sm mt-2 max-w-lg mx-auto leading-relaxed ${
+          className={`text-xs sm:text-sm max-w-md leading-relaxed ${
             darkMode ? 'text-zinc-400' : 'text-zinc-600'
           }`}
         >
-          From classic strips to filter layouts and seasonal collabs, here's a sneak peek of what's
-          waiting for you.
+          From classic strips to filter layouts and seasonal collabs, tap any strip to jump straight into the booth.
         </p>
       </div>
 
-      {/* Horizontal Row of Authentic Custom Photo Strips */}
-      <div className="flex items-center justify-start lg:justify-center gap-5 overflow-x-auto pb-4 pt-3 px-2 scrollbar-none">
+      {/* Horizontal Row of Authentic Custom Photo Strips (open canvas, no outer box) */}
+      <div className="flex items-end justify-start lg:justify-between gap-7 overflow-x-auto pb-4 pt-5 px-2 scrollbar-none">
         {featuredTemplates.map((tpl, tplIdx) => {
           const shotCount = tpl.shots || 4;
           const frameW = tpl.customFrameWidth || 180;
@@ -90,13 +95,9 @@ export default function PickYourVibeSection({ onStart }) {
               onClick={() => onStart(tpl)}
               className="flex-shrink-0 flex flex-col items-center cursor-pointer group"
             >
-              <div
-                className={`relative p-2 rounded-2xl border transition-all group-hover:shadow-xl ${
-                  darkMode ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200 shadow-md'
-                }`}
-              >
+              <div className="relative transition-transform duration-300 group-hover:drop-shadow-[0_18px_28px_rgba(37,99,235,0.22)]">
                 <span
-                  className={`absolute -top-2.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider text-white shadow whitespace-nowrap z-20 ${
+                  className={`absolute -top-3 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider text-white shadow whitespace-nowrap z-30 ${
                     isHighlight ? 'bg-blue-500' : 'bg-zinc-900 border border-blue-500/70'
                   }`}
                 >
@@ -105,7 +106,7 @@ export default function PickYourVibeSection({ onStart }) {
 
                 {/* Authentic Scaled Custom Strip Frame */}
                 <div
-                  className="rounded-lg overflow-hidden shadow-inner relative border border-black/15"
+                  className="rounded-xl overflow-hidden shadow-xl relative border border-black/15"
                   style={{
                     width: `${previewW}px`,
                     height: `${previewH}px`,
@@ -157,7 +158,7 @@ export default function PickYourVibeSection({ onStart }) {
 
               <span
                 className={`text-xs font-bold mt-3 transition-colors ${
-                  darkMode ? 'text-zinc-200 group-hover:text-sky-400' : 'text-zinc-800 group-hover:text-blue-600'
+                  darkMode ? 'text-zinc-200 group-hover:text-white' : 'text-zinc-800 group-hover:text-black'
                 }`}
               >
                 {tpl.name}

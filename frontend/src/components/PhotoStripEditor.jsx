@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal, X, Download, Share2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePhotoboothStore } from '../stores/usePhotoboothStore';
 import { TEMPLATES } from '../utils/templateDefinitions';
@@ -73,6 +73,90 @@ export default function PhotoStripEditor() {
   const [stickerGesture, setStickerGesture] = useState(null);
   const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [iosSavePreview, setIosSavePreview] = useState(null); // { url, blob, filename, downloadType }
+
+  const isIOSDevice = () => {
+    if (typeof navigator === 'undefined') return false;
+    return (
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    );
+  };
+
+  const canvasToPngBlob = (canvas) =>
+    new Promise((resolve) => {
+      canvas.toBlob((blob) => {
+        if (blob) {
+          resolve(blob);
+          return;
+        }
+        try {
+          const dataUrl = canvas.toDataURL('image/png', 1.0);
+          const [header, base64] = dataUrl.split(',');
+          const mime = header.match(/:(.*?);/)?.[1] || 'image/png';
+          const binary = atob(base64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          resolve(new Blob([bytes], { type: mime }));
+        } catch {
+          resolve(null);
+        }
+      }, 'image/png', 1.0);
+    });
+
+  const closeIosSavePreview = () => {
+    if (iosSavePreview?.url) {
+      URL.revokeObjectURL(iosSavePreview.url);
+    }
+    const type = iosSavePreview?.downloadType || 'strip-only';
+    setIosSavePreview(null);
+    setTimeout(() => {
+      setFeedbackModalState({ open: true, downloadType: type });
+    }, 300);
+  };
+
+  const exportCanvasToDevice = async (outCanvas, filename, downloadType, successMessage) => {
+    const blob = await canvasToPngBlob(outCanvas);
+    if (!blob) throw new Error('Failed to generate PNG image');
+
+    if (isIOSDevice()) {
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: filename });
+          toast.success('Saved! Choose "Save Image" to add to Photos.');
+          setTimeout(() => {
+            setFeedbackModalState({ open: true, downloadType });
+          }, 450);
+          return;
+        } catch (shareErr) {
+          if (shareErr?.name === 'AbortError') {
+            return;
+          }
+          // Fall through to iOS preview modal if async gesture expired
+        }
+      }
+
+      const previewUrl = URL.createObjectURL(blob);
+      setIosSavePreview({ url: previewUrl, blob, filename, downloadType });
+      return;
+    }
+
+    const blobUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = blobUrl;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+
+    toast.success(successMessage);
+    setTimeout(() => {
+      setFeedbackModalState({ open: true, downloadType });
+    }, 450);
+  };
 
   const stageBgInputRef = useRef(null);
   const stripUploadInputRef = useRef(null);
@@ -782,14 +866,8 @@ export default function PhotoStripEditor() {
         }
       }
 
-      const link = document.createElement('a');
-      link.download = `${selectedStrip.name?.toLowerCase().replace(/\s+/g, '-') || 'fotobooth'}-strip-${Date.now()}.png`;
-      link.href = outCanvas.toDataURL('image/png', 1.0);
-      link.click();
-      toast.success('Downloaded photostrip!');
-      setTimeout(() => {
-        setFeedbackModalState({ open: true, downloadType: 'strip-only' });
-      }, 450);
+      const filename = `${selectedStrip.name?.toLowerCase().replace(/\s+/g, '-') || 'fotobooth'}-strip-${Date.now()}.png`;
+      await exportCanvasToDevice(outCanvas, filename, 'strip-only', 'Downloaded photostrip!');
     } catch (err) {
       console.error('Strip export error:', err);
       toast.error('Could not export photostrip');
@@ -895,14 +973,8 @@ export default function PhotoStripEditor() {
         ctx.restore();
       }
 
-      const link = document.createElement('a');
-      link.download = `fotobooth-story-${Date.now()}.png`;
-      link.href = outCanvas.toDataURL('image/png', 1.0);
-      link.click();
-      toast.success('Downloaded Instagram Story PNG!');
-      setTimeout(() => {
-        setFeedbackModalState({ open: true, downloadType: 'with-background' });
-      }, 450);
+      const filename = `fotobooth-story-${Date.now()}.png`;
+      await exportCanvasToDevice(outCanvas, filename, 'with-background', 'Downloaded Instagram Story PNG!');
     } catch (err) {
       console.error('Composite export error:', err);
       toast.error('Could not export with background');
@@ -1095,6 +1167,97 @@ export default function PhotoStripEditor() {
         onAddNewStripWithPhotos={handleAddNewStripWithPhotos}
         onAddNewStripWithCamera={handleAddNewStripWithCamera}
       />
+
+      {/* iOS Save-to-Photos Fallback Modal */}
+      <AnimatePresence>
+        {iosSavePreview && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={closeIosSavePreview}
+            className="fixed inset-0 z-[85] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-sm rounded-3xl border p-5 space-y-4 shadow-2xl ${
+                darkMode
+                  ? 'bg-[#121318] border-zinc-800 text-zinc-100'
+                  : 'bg-white border-zinc-200 text-zinc-900'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-extrabold tracking-tight">Save to Photos</h3>
+                  <p className={`text-[11px] mt-0.5 ${darkMode ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                    Tap Save below or press and hold the image → Save to Photos.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeIosSavePreview}
+                  aria-label="Close"
+                  className={`p-1.5 rounded-full cursor-pointer ${
+                    darkMode ? 'hover:bg-zinc-800 text-zinc-400' : 'hover:bg-zinc-100 text-zinc-600'
+                  }`}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="rounded-2xl overflow-hidden bg-zinc-950/40 border border-zinc-800/40 flex items-center justify-center max-h-[55vh] p-2">
+                <img
+                  src={iosSavePreview.url}
+                  alt="Photostrip preview"
+                  className="max-h-[50vh] w-auto object-contain rounded-xl select-auto"
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                {typeof navigator !== 'undefined' && navigator.share && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const file = new File([iosSavePreview.blob], iosSavePreview.filename, {
+                          type: 'image/png',
+                        });
+                        await navigator.share({ files: [file], title: iosSavePreview.filename });
+                        toast.success('Opened Share Sheet — tap "Save Image"!');
+                        closeIosSavePreview();
+                      } catch (err) {
+                        if (err?.name !== 'AbortError') {
+                          toast.error('Long-press the image above and tap "Save to Photos".');
+                        }
+                      }
+                    }}
+                    className="w-full py-3 rounded-full bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 cursor-pointer"
+                  >
+                    <Share2 className="w-4 h-4" />
+                    <span>Save / Share to Photos</span>
+                  </button>
+                )}
+
+                <a
+                  href={iosSavePreview.url}
+                  download={iosSavePreview.filename}
+                  className={`w-full py-2.5 rounded-full text-xs font-bold flex items-center justify-center gap-2 border transition-colors ${
+                    darkMode
+                      ? 'border-zinc-800 text-zinc-300 hover:bg-zinc-900'
+                      : 'border-zinc-200 text-zinc-700 hover:bg-zinc-50'
+                  }`}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Image</span>
+                </a>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Anonymous Post-Download Feedback Modal (Rating + Message Only) */}
       <PostDownloadFeedbackModal

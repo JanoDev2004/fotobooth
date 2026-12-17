@@ -10,10 +10,10 @@ export default function FooterSection() {
 
   return (
     <footer
-      className={`w-full border-t py-6 px-4 mt-auto mb-0 transition-colors duration-300 ${
+      className={`w-full border-t py-8 px-6 mt-auto mb-0 transition-colors duration-300 ${
         darkMode
-          ? 'border-zinc-800 bg-[#0a0b10]/90 text-zinc-400'
-          : 'border-zinc-200 bg-white/90 text-zinc-600'
+          ? 'border-zinc-800/80 bg-[#090a0f] text-zinc-400'
+          : 'border-zinc-200/80 bg-[#f4f5f7] text-zinc-600'
       }`}
     >
       <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs">

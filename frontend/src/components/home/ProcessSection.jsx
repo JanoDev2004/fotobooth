@@ -1,100 +1,298 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Camera, LayoutGrid, SlidersHorizontal, Download } from 'lucide-react';
 import { usePhotoboothStore } from '../../stores/usePhotoboothStore';
+import { UNSPLASH_PHOTOS as PHOTOS } from '../../utils/unsplashImages';
 
 const STEPS = [
   {
-    step: 'STEP 1',
+    step: '01',
     title: 'Choose a layout',
     desc: "Pick from strips, filters, and special collabs. There's a lot to choose from.",
+    pill: 'Pick a Layout',
+    cardTitle: 'Strip Layouts',
+    photo: PHOTOS.friends,
     icon: LayoutGrid
   },
   {
-    step: 'STEP 2',
+    step: '02',
     title: 'Strike a pose',
     desc: 'Allow camera access and pose for each shot with a 3-second countdown.',
+    pill: '3s Countdown',
+    cardTitle: 'Live Booth',
+    photo: PHOTOS.smile,
     icon: Camera
   },
   {
-    step: 'STEP 3',
+    step: '03',
     title: 'Customize',
     desc: 'Adjust frame colors, add stickers, doodle, or overlay the date. Make it yours.',
+    pill: 'Edit & Style',
+    cardTitle: 'Studio Editor',
+    photo: PHOTOS.couple,
     icon: SlidersHorizontal
   },
   {
-    step: 'STEP 4',
+    step: '04',
     title: 'Download',
     desc: 'Save your high-resolution strip instantly. Nothing is ever uploaded or stored.',
+    pill: '300 DPI Ready',
+    cardTitle: 'Instant Export',
+    photo: PHOTOS.girl1,
     icon: Download
   }
 ];
 
+const MINI_STRIPS = [
+  { tilt: -3, slots: 3 },
+  { tilt: 2, slots: 3 },
+  { tilt: -2, slots: 3 },
+  { tilt: 3, slots: 3 }
+];
+
 /**
- * 4-step "How it works" section on the Home Page.
+ * Reference-inspired "How it works" section: centered header, left visual collage,
+ * right vertical step list with active indicator bar (no blue fonts or icons).
  */
 export default function ProcessSection({ onStart }) {
   const { darkMode } = usePhotoboothStore();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const activeStep = STEPS[activeIndex];
+
+  useEffect(() => {
+    if (isPaused) return undefined;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % STEPS.length);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [isPaused]);
 
   return (
-    <section id="how-it-works" className="w-full max-w-5xl mx-auto px-4">
-      <div
-        className={`rounded-[36px] md:rounded-[44px] p-6 sm:p-8 md:p-12 border flex flex-col items-center text-center transition-colors duration-300 ${
-          darkMode
-            ? 'bg-[#121318]/95 border-zinc-800 text-zinc-100 shadow-[0_10px_40px_rgba(0,0,0,0.6)]'
-            : 'bg-white border-zinc-200 text-zinc-900 shadow-[0_10px_40px_rgba(0,0,0,0.06)]'
-        }`}
-      >
-        <span className="text-[11px] font-black uppercase tracking-[0.25em] text-blue-500">
-          THE PROCESS
+    <section id="how-it-works" className="w-full max-w-6xl mx-auto px-6">
+      {/* Centered Header */}
+      <div className="text-center max-w-xl mx-auto mb-14">
+        <span
+          className={`text-xs font-medium italic tracking-wide ${
+            darkMode ? 'text-zinc-400' : 'text-zinc-500'
+          }`}
+        >
+          Simple Steps
         </span>
-        <h2 className="text-3xl md:text-4xl font-extrabold mt-2 tracking-tight">
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-black mt-1.5 tracking-tight">
           How it works
         </h2>
         <p
-          className={`text-xs md:text-sm mt-2 max-w-lg leading-relaxed ${
+          className={`text-xs sm:text-sm mt-3 leading-relaxed ${
             darkMode ? 'text-zinc-400' : 'text-zinc-600'
           }`}
         >
           No downloads, no sign-ups. Just four quick steps between you and your photo strip.
         </p>
+      </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 w-full mt-10">
-          {STEPS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.step}
-                className={`rounded-3xl p-5 border transition-all flex flex-col items-center text-center ${
+      {/* Two-Column Content */}
+      <div
+        className="grid grid-cols-1 lg:grid-cols-12 items-center gap-12 lg:gap-14"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+      >
+        {/* Left: Photo + Overlapping Floating Mini UI Card */}
+        <div className="lg:col-span-6 relative flex justify-center lg:justify-start pb-12 sm:pb-14">
+          <div className="relative w-full max-w-md">
+            {/* Main Photo */}
+            <div
+              className={`w-[78%] aspect-[4/4.3] rounded-3xl overflow-hidden shadow-2xl border ${
+                darkMode ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200/80 bg-zinc-100'
+              }`}
+            >
+              <AnimatePresence mode="wait">
+                <motion.img
+                  key={activeStep.step}
+                  src={activeStep.photo}
+                  alt={activeStep.title}
+                  initial={{ opacity: 0.4, scale: 1.03 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0.4 }}
+                  transition={{ duration: 0.3 }}
+                  className="w-full h-full object-cover"
+                />
+              </AnimatePresence>
+            </div>
+
+            {/* Floating Pill + Curved Arrow */}
+            <div className="absolute top-[36%] right-[6%] sm:right-[4%] z-20 flex items-center gap-1.5">
+              <span
+                className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold shadow-lg ${
                   darkMode
-                    ? 'bg-zinc-900/80 border-zinc-800 hover:border-zinc-700'
-                    : 'bg-zinc-50 border-zinc-200 hover:border-zinc-300 shadow-sm'
+                    ? 'bg-zinc-100 text-zinc-950'
+                    : 'bg-zinc-900 text-white'
                 }`}
               >
-                <div className="w-14 h-14 rounded-full bg-blue-500/15 text-blue-500 flex items-center justify-center mb-4 border border-blue-500/30">
-                  <Icon className="w-6 h-6 stroke-[1.8]" />
-                </div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-blue-500 mb-1">
-                  {item.step}
+                {activeStep.pill}
+              </span>
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                className={`mt-5 ${darkMode ? 'text-zinc-300' : 'text-zinc-700'}`}
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 4C12 4 16 10 16 19M16 19L12 15M16 19L20 15"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+
+            {/* Overlapping Mini UI Preview Card */}
+            <div
+              className={`absolute -bottom-10 right-0 sm:right-2 w-[62%] rounded-2xl p-4 shadow-2xl border backdrop-blur-md z-10 ${
+                darkMode
+                  ? 'bg-[#121318]/95 border-zinc-800 text-zinc-100'
+                  : 'bg-white/95 border-zinc-200/90 text-zinc-900'
+              }`}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[11px] font-extrabold tracking-tight">
+                  {activeStep.cardTitle}
                 </span>
-                <h3 className="text-sm md:text-base font-bold">{item.title}</h3>
-                <p className={`text-[11px] md:text-xs mt-2 leading-relaxed ${darkMode ? 'text-zinc-400' : 'text-zinc-500'}`}>
-                  {item.desc}
-                </p>
+                <span
+                  className={`text-[10px] font-mono ${
+                    darkMode ? 'text-zinc-500' : 'text-zinc-400'
+                  }`}
+                >
+                  {activeStep.step}/04
+                </span>
               </div>
+
+              <div className="grid grid-cols-4 gap-2 py-1">
+                {MINI_STRIPS.map((strip, idx) => {
+                  const isSelected = idx === activeIndex;
+                  return (
+                    <motion.button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveIndex(idx)}
+                      animate={{
+                        y: isSelected ? [-3, -6, -3] : [0, -2, 0],
+                        rotate: isSelected ? 0 : strip.tilt,
+                        scale: isSelected ? 1.06 : 0.96,
+                      }}
+                      transition={{
+                        y: {
+                          repeat: Infinity,
+                          duration: 2.6 + idx * 0.3,
+                          ease: 'easeInOut',
+                        },
+                        rotate: { duration: 0.25 },
+                        scale: { duration: 0.25 },
+                      }}
+                      className={`rounded-lg p-1.5 flex flex-col gap-1 border cursor-pointer transition-all ${
+                        isSelected
+                          ? darkMode
+                            ? 'bg-zinc-800 border-zinc-500 shadow-md opacity-100'
+                            : 'bg-zinc-100 border-zinc-400 shadow-md opacity-100'
+                          : darkMode
+                            ? 'bg-zinc-900/85 border-zinc-800 opacity-75 hover:opacity-100'
+                            : 'bg-zinc-50 border-zinc-200/80 opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      {Array.from({ length: strip.slots }).map((_, pIdx) => (
+                        <div
+                          key={pIdx}
+                          className={`aspect-[4/3] w-full rounded-[3px] ${
+                            darkMode ? 'bg-zinc-700/70' : 'bg-zinc-200/90'
+                          }`}
+                        />
+                      ))}
+                      <div
+                        className={`h-1 w-2/3 mx-auto rounded-full mt-0.5 ${
+                          darkMode ? 'bg-zinc-700' : 'bg-zinc-300'
+                        }`}
+                      />
+                    </motion.button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onStart()}
+                className="mt-3 w-full py-1.5 rounded-full text-[10px] font-bold transition-all cursor-pointer bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white shadow-md shadow-blue-500/25"
+              >
+                Get Started
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Vertical Steps with Left Indicator Bar */}
+        <div className="lg:col-span-6 flex flex-col gap-6">
+          {STEPS.map((item, idx) => {
+            const Icon = item.icon;
+            const isActive = idx === activeIndex;
+
+            return (
+              <button
+                key={item.step}
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                className="group flex items-stretch gap-5 text-left cursor-pointer focus:outline-none"
+              >
+                {/* Left Vertical Progress Segment */}
+                <div
+                  className={`w-[3px] rounded-full transition-colors duration-200 shrink-0 ${
+                    isActive
+                      ? darkMode
+                        ? 'bg-white'
+                        : 'bg-zinc-900'
+                      : darkMode
+                        ? 'bg-zinc-800 group-hover:bg-zinc-700'
+                        : 'bg-zinc-200 group-hover:bg-zinc-300'
+                  }`}
+                />
+
+                {/* Icon Square */}
+                <div
+                  className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border transition-all duration-200 self-center ${
+                    isActive
+                      ? darkMode
+                        ? 'bg-white text-zinc-950 border-white shadow-lg'
+                        : 'bg-zinc-900 text-white border-zinc-900 shadow-lg'
+                      : darkMode
+                        ? 'bg-zinc-900 text-zinc-300 border-zinc-800 group-hover:border-zinc-700'
+                        : 'bg-white text-zinc-700 border-zinc-200 group-hover:border-zinc-300 shadow-xs'
+                  }`}
+                >
+                  <Icon className="w-5 h-5 stroke-[1.8]" />
+                </div>
+
+                {/* Step Copy */}
+                <div className="py-1">
+                  <h3
+                    className={`text-base sm:text-lg font-extrabold tracking-tight transition-colors ${
+                      darkMode ? 'text-zinc-100' : 'text-zinc-900'
+                    }`}
+                  >
+                    {item.title}
+                  </h3>
+                  <p
+                    className={`text-xs sm:text-sm mt-1 leading-relaxed max-w-md ${
+                      darkMode ? 'text-zinc-400' : 'text-zinc-600'
+                    }`}
+                  >
+                    {item.desc}
+                  </p>
+                </div>
+              </button>
             );
           })}
         </div>
-
-        <motion.button
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          onClick={() => onStart()}
-          className="mt-8 bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white font-black text-xs md:text-sm tracking-wide px-7 py-3 rounded-full shadow-[0_6px_20px_rgba(37,99,235,0.45)] flex items-center gap-2 transition-all cursor-pointer"
-        >
-          <span>Get Started</span>
-          <Camera className="w-4 h-4 fill-white/20 stroke-white stroke-[2]" />
-        </motion.button>
       </div>
     </section>
   );

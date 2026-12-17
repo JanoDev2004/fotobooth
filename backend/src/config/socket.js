@@ -30,11 +30,21 @@ function leaveCurrentDuoRoom(socket) {
 export function initSocketServer(httpServer) {
   const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
     .split(',')
-    .map((origin) => origin.trim());
+    .map((origin) => origin.trim().replace(/\/$/, ''))
+    .filter(Boolean);
 
   ioInstance = new Server(httpServer, {
     cors: {
-      origin: allowedOrigins,
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+          return callback(null, true);
+        }
+        // Allow Render/same-host production origins when CLIENT_URL is not yet updated
+        if (process.env.NODE_ENV === 'production' && origin.endsWith('.onrender.com')) {
+          return callback(null, true);
+        }
+        return callback(new Error(`Socket CORS blocked for origin: ${origin}`));
+      },
       methods: ['GET', 'POST'],
       credentials: true
     }

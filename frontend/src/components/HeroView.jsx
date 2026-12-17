@@ -102,38 +102,47 @@ export default function HeroView({ onStart }) {
           transition={{ duration: 0.6 }}
           className="flex flex-col items-center text-center max-w-md px-2 py-4 z-20"
         >
-          <div className="flex items-center gap-4 text-[11px] font-mono tracking-[0.25em] text-zinc-400 font-bold mb-1">
+          <div
+            className={`inline-flex items-center gap-3 text-[11px] font-mono tracking-[0.3em] font-bold mb-2 uppercase ${
+              darkMode ? 'text-zinc-400' : 'text-zinc-500'
+            }`}
+          >
             <span>{activeHero?.estText || 'EST'}</span>
+            <span className={`w-1 h-1 rounded-full ${darkMode ? 'bg-zinc-600' : 'bg-zinc-400'}`} />
             <span>{activeHero?.estYear || '2026'}</span>
           </div>
 
           <img
             src={activeHero?.logoUrl || '/logos/logo.png'}
             alt="foto booth"
-            className={`w-64 sm:w-80 md:w-96 h-auto object-contain transition-all duration-300 ${
+            className={`w-64 sm:w-80 md:w-[400px] h-auto object-contain transition-all duration-300 ${
               darkMode
-                ? 'invert drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]'
+                ? 'invert drop-shadow-[0_0_20px_rgba(255,255,255,0.22)]'
                 : 'drop-shadow-sm'
             }`}
           />
 
           <p
-            className={`mt-4 text-xs sm:text-sm leading-relaxed font-medium max-w-xs whitespace-pre-line ${
-              darkMode ? 'text-zinc-400' : 'text-zinc-500'
+            className={`mt-5 text-sm sm:text-base leading-relaxed font-medium max-w-sm whitespace-pre-line ${
+              darkMode ? 'text-zinc-300' : 'text-zinc-600'
             }`}
           >
             {activeHero?.description || 'Capture the moment, cherish the magic,\nrelive the love'}
           </p>
 
           <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
+            whileHover={{ scale: 1.04, y: -1 }}
+            whileTap={{ scale: 0.96 }}
             onClick={() => onStart()}
-            className="mt-7 bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white font-black text-sm tracking-widest px-8 py-3.5 rounded-full shadow-[0_6px_25px_rgba(37,99,235,0.45)] hover:shadow-[0_10px_30px_rgba(37,99,235,0.6)] flex items-center gap-2.5 transition-all cursor-pointer group"
+            className="mt-8 bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white font-black text-sm tracking-[0.2em] px-9 py-4 rounded-full shadow-[0_8px_30px_rgba(37,99,235,0.42)] hover:shadow-[0_12px_36px_rgba(37,99,235,0.58)] flex items-center gap-3 transition-all cursor-pointer group"
           >
             <span>{activeHero?.ctaText || 'START'}</span>
             <Camera className="w-4 h-4 fill-white/20 stroke-white stroke-[2]" />
           </motion.button>
+
+          <span className={`mt-4 text-[11px] font-medium tracking-wide ${darkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>
+            Free forever • No sign-up • 300 DPI print ready
+          </span>
         </motion.div>
 
         {/* Right Floating Strips (Desktop) */}

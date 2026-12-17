@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Minus } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { usePhotoboothStore } from '../../stores/usePhotoboothStore';
 
 const FAQS = [
@@ -27,62 +27,69 @@ const FAQS = [
 ];
 
 /**
- * FAQ accordion section + floating FAQ scroll trigger on the Home Page.
+ * Open editorial FAQ accordion section with Chevron icons (no outer container).
  */
 export default function FaqSection() {
   const [openFaq, setOpenFaq] = useState(null);
   const { darkMode } = usePhotoboothStore();
 
   return (
-    <section id="faq" className="w-full max-w-5xl mx-auto px-4">
-      <div
-        className={`rounded-[36px] md:rounded-[44px] p-6 sm:p-8 md:p-12 border flex flex-col items-center transition-colors duration-300 ${
-          darkMode
-            ? 'bg-[#121318]/95 border-zinc-800 text-zinc-100 shadow-[0_10px_40px_rgba(0,0,0,0.6)]'
-            : 'bg-white border-zinc-200 text-zinc-900 shadow-[0_10px_40px_rgba(0,0,0,0.06)]'
-        }`}
-      >
-        <span className="text-[11px] font-black uppercase tracking-[0.25em] text-blue-500">
-          GOT QUESTIONS?
-        </span>
-        <h2 className="text-3xl md:text-4xl font-extrabold mt-2 tracking-tight">
-          FAQ
-        </h2>
+    <section id="faq" className="w-full max-w-6xl mx-auto px-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+        <div className="lg:col-span-4">
+          <span
+            className={`text-[11px] font-black uppercase tracking-[0.28em] ${
+              darkMode ? 'text-zinc-400' : 'text-zinc-500'
+            }`}
+          >
+            GOT QUESTIONS?
+          </span>
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black mt-2 tracking-tight">
+            FAQ
+          </h2>
+          <p
+            className={`text-xs sm:text-sm mt-3 leading-relaxed ${
+              darkMode ? 'text-zinc-400' : 'text-zinc-600'
+            }`}
+          >
+            Quick answers about privacy, mobile camera support, print quality, and pricing.
+          </p>
+        </div>
 
-        <div className="w-full max-w-2xl mt-8 space-y-3">
+        <div
+          className={`lg:col-span-8 divide-y border-y ${
+            darkMode ? 'divide-zinc-800 border-zinc-800' : 'divide-zinc-200 border-zinc-200'
+          }`}
+        >
           {FAQS.map((faq, idx) => {
             const isOpen = openFaq === idx;
 
             return (
-              <div
-                key={idx}
-                className={`rounded-2xl border overflow-hidden transition-all ${
-                  darkMode
-                    ? 'bg-zinc-900/90 border-zinc-800'
-                    : 'bg-zinc-50 border-zinc-200 shadow-sm'
-                }`}
-              >
+              <div key={idx} className="overflow-hidden">
                 <button
                   onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  className={`w-full px-5 py-4 flex items-center justify-between text-left text-xs md:text-sm font-bold transition-colors cursor-pointer ${
-                    darkMode ? 'text-zinc-200 hover:text-sky-400' : 'text-zinc-900 hover:text-blue-600'
+                  aria-expanded={isOpen}
+                  className={`w-full py-5 flex items-center justify-between gap-4 text-left text-sm md:text-base font-bold transition-colors cursor-pointer ${
+                    darkMode ? 'text-zinc-100 hover:text-white' : 'text-zinc-900 hover:text-black'
                   }`}
                 >
                   <span>{faq.q}</span>
-                  <span className="w-6 h-6 rounded-full bg-blue-500/15 text-blue-500 flex items-center justify-center flex-shrink-0 ml-3">
-                    {isOpen ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-                  </span>
+                  <ChevronDown
+                    className={`w-5 h-5 shrink-0 transition-transform duration-200 ${
+                      darkMode ? 'text-zinc-300' : 'text-zinc-700'
+                    } ${isOpen ? 'rotate-180' : ''}`}
+                  />
                 </button>
 
-                <AnimatePresence>
+                <AnimatePresence initial={false}>
                   {isOpen && (
                     <motion.div
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className={`px-5 pb-4 text-xs leading-relaxed border-t pt-3 ${
-                        darkMode ? 'border-zinc-800 text-zinc-400' : 'border-zinc-200 text-zinc-600'
+                      transition={{ duration: 0.22 }}
+                      className={`pb-5 text-xs sm:text-sm leading-relaxed ${
+                        darkMode ? 'text-zinc-400' : 'text-zinc-600'
                       }`}
                     >
                       {faq.a}
