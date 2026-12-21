@@ -41,6 +41,11 @@ const feedbackSchema = new mongoose.Schema(
       default: false,
       index: true,
     },
+    notificationDismissed: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
   },
   {
     timestamps: true,

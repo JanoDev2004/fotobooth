@@ -82,6 +82,7 @@ export default function AdminDashboard() {
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             onCreateNew={() => handleSelectNav('announcements')}
+            onNavigateTab={handleSelectNav}
             darkMode={darkMode}
             toggleDarkMode={toggleDarkMode}
             user={user}

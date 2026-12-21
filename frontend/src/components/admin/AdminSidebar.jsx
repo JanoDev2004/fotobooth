@@ -6,15 +6,16 @@ import {
   ChevronRight,
   BarChart3,
   Megaphone,
-  MessageSquareHeart,
+  MessageSquare,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useFeedbackStore } from '../../stores/useFeedbackStore';
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: LayoutGrid },
   { id: 'analytics', label: 'Users Analytics', icon: BarChart3 },
   { id: 'announcements', label: 'Announcements', icon: Megaphone },
-  { id: 'feedback', label: 'Feedback', icon: MessageSquareHeart },
+  { id: 'feedback', label: 'Feedback', icon: MessageSquare },
 ];
 
 export default function AdminSidebar({
@@ -26,9 +27,12 @@ export default function AdminSidebar({
 }) {
   const [isHovered, setIsHovered] = useState(false);
   const isCollapsed = !isHovered;
+  const unreadNotificationCount = useFeedbackStore((s) => s.unreadNotificationCount);
+
   const renderNavButton = (item, collapsed) => {
     const Icon = item.icon;
     const isActive = activeNav === item.id;
+    const badgeCount = item.id === 'feedback' ? unreadNotificationCount : 0;
 
     if (collapsed) {
       return (
@@ -38,7 +42,7 @@ export default function AdminSidebar({
             if (onSelectNav) onSelectNav(item.id);
             if (onCloseMobile) onCloseMobile();
           }}
-          aria-label={item.label}
+          aria-label={badgeCount > 0 ? `${item.label} (${badgeCount} unread)` : item.label}
           className={`w-full h-11 flex items-center justify-center rounded-xl transition-all cursor-pointer relative group ${
             isActive
               ? 'bg-gradient-to-r from-sky-400 to-blue-600 text-white font-bold shadow-xs'
@@ -47,7 +51,14 @@ export default function AdminSidebar({
               : 'text-zinc-700 hover:text-zinc-950 hover:bg-stone-100'
           }`}
         >
-          <Icon className="w-5 h-5 shrink-0" />
+          <div className="relative">
+            <Icon className="w-5 h-5 shrink-0" />
+            {badgeCount > 0 && (
+              <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-blue-500 text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
+                {badgeCount > 99 ? '99+' : badgeCount}
+              </span>
+            )}
+          </div>
           <span
             className={`absolute left-full ml-3 px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-xl border pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-50 ${
               darkMode
@@ -56,6 +67,7 @@ export default function AdminSidebar({
             }`}
           >
             {item.label}
+            {badgeCount > 0 ? ` (${badgeCount})` : ''}
           </span>
         </button>
       );
@@ -84,7 +96,20 @@ export default function AdminSidebar({
           />
           <span className="truncate">{item.label}</span>
         </div>
-        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0 ml-1" />}
+        <div className="flex items-center gap-1.5 shrink-0 ml-1">
+          {badgeCount > 0 && (
+            <span
+              className={`min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                isActive
+                  ? 'bg-white/25 text-white'
+                  : 'bg-blue-500 text-white'
+              }`}
+            >
+              {badgeCount > 99 ? '99+' : badgeCount}
+            </span>
+          )}
+          {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+        </div>
       </button>
     );
   };
@@ -104,10 +129,10 @@ export default function AdminSidebar({
             className="flex items-center justify-center cursor-pointer hover:scale-105 transition-transform"
           >
             <img
-              src="/logos/logo.png"
-              alt="Foto Booth Logo"
-              className={`h-7 w-auto max-w-[42px] object-contain transition-all ${
-                darkMode ? 'invert drop-shadow-[0_0_6px_rgba(255,255,255,0.2)]' : ''
+              src="/logos/logo-icon.png"
+              alt="Foto Booth"
+              className={`h-9 w-9 object-contain transition-all ${
+                darkMode ? 'invert drop-shadow-[0_0_8px_rgba(255,255,255,0.28)]' : ''
               }`}
             />
           </Link>
@@ -115,15 +140,31 @@ export default function AdminSidebar({
           <>
             <Link
               to="/admin/dashboard"
-              className="flex items-center gap-3 group transition-opacity hover:opacity-90 cursor-pointer min-w-0"
+              className="flex items-center gap-2.5 group transition-opacity hover:opacity-90 cursor-pointer min-w-0"
             >
               <img
-                src="/logos/logo.png"
-                alt="Foto Booth Logo"
-                className={`h-8 w-auto max-w-[140px] object-contain transition-all ${
-                  darkMode ? 'invert drop-shadow-[0_0_8px_rgba(255,255,255,0.2)]' : ''
+                src="/logos/logo-icon.png"
+                alt=""
+                aria-hidden="true"
+                className={`h-9 w-auto object-contain shrink-0 transition-transform duration-300 group-hover:scale-105 ${
+                  darkMode ? 'invert drop-shadow-[0_0_8px_rgba(255,255,255,0.28)]' : ''
                 }`}
               />
+              <span
+                className={`flex flex-col items-start leading-none transition-colors ${
+                  darkMode ? 'text-white' : 'text-zinc-950'
+                }`}
+              >
+                <span
+                  className="text-[18px] font-extrabold tracking-[0.04em] uppercase leading-[0.95]"
+                  style={{ fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif" }}
+                >
+                  FOTO
+                </span>
+                <span className="text-[8.5px] font-light tracking-[0.42em] uppercase opacity-80 mt-0.5 pl-[1px]">
+                  BOOTH
+                </span>
+              </span>
             </Link>
 
             {onCloseMobile && (

@@ -4,6 +4,9 @@ import {
   getPublicRecommendations,
   getFeaturedFeedback,
   getAllFeedback,
+  getFeedbackNotifications,
+  markAllFeedbackRead,
+  dismissFeedbackNotification,
   updateFeedbackStatus,
   toggleFeaturedFeedback,
   deleteFeedback,
@@ -24,6 +27,11 @@ router.post('/', hourlySubmissionLimiter, verifyTurnstile, createFeedback);
 // Public: Read recent & featured feedback
 router.get('/public', getPublicRecommendations);
 router.get('/featured', getFeaturedFeedback);
+
+// Admin: Feedback notifications for AdminHeader bell modal
+router.get('/notifications', protectRoute, requireAdmin, getFeedbackNotifications);
+router.patch('/notifications/read-all', protectRoute, requireAdmin, markAllFeedbackRead);
+router.delete('/notifications/:id', protectRoute, requireAdmin, dismissFeedbackNotification);
 
 // Admin: View all feedback submissions, mark unread/read, feature on home page, or delete
 router.get('/', protectRoute, requireAdmin, getAllFeedback);

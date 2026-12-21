@@ -1,209 +1,228 @@
-import React, { useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Camera } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Camera, ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePhotoboothStore } from '../stores/usePhotoboothStore';
 import { useHeroSectionStore } from '../stores/useHeroSectionStore';
-import { getUnsplashImage } from '../utils/unsplashImages';
 
-/**
- * Renders only the Hero section (floating strips, logo, tagline, and START CTA).
- */
+/* ---------- gallery data (files live in frontend/public/pinterest images/) ---------- */
+
+const IMG_DIR = '/pinterest images/';
+const SLIDE_MS = 6000; // time each photo stays in focus
+const FLASH_ON_START = true; // white camera-flash blink when START is pressed
+
+// Edit titles / captions freely. Titles are based on the file names.
+const SLIDES = [
+  { file: 'photobooth.jpg', title: 'Photobooth', caption: 'Strike a pose' },
+  { file: 'smile!.jpg', title: 'Smile!', caption: 'Say cheese' },
+  { file: 'My life my wife.jpg', title: 'My life, my wife', caption: 'Moments worth keeping' },
+  { file: 'Ryeji.jpg', title: 'Ryeji', caption: 'Framed forever' },
+  { file: 'spongebob.jpg', title: 'Spongebob', caption: 'Fun for everyone' },
+  { file: 'download.jpg', title: 'Memories', caption: 'Print them, share them' },
+].map((s) => ({ ...s, src: encodeURI(IMG_DIR + s.file) }));
+
+const M = SLIDES.length;
+// Repeat the list so there are always hidden cards on both sides (seamless looping).
+const LOOP = Array.from({ length: M * Math.ceil(10 / M) }, (_, i) => SLIDES[i % M]);
+const N = LOOP.length;
+
+const EASE = [0.22, 1, 0.36, 1];
+
+const mod = (a, n) => ((a % n) + n) % n;
+
+// Coverflow pose for a card at signed distance d from the centre.
+// Flip the sign of rotateY if you prefer the cards to tilt the other way.
+const pose = (d) => {
+  const a = Math.abs(d);
+  const s = Math.sign(d);
+  return {
+    x: `${s * (a === 0 ? 0 : a === 1 ? 64 : 104 + (a - 2) * 30)}%`,
+    rotateY: a === 0 ? 0 : -s * 42,
+    scale: Math.max(0.7, 1 - a * 0.15),
+    opacity: a > 2 ? 0 : 1,
+  };
+};
+
+/* ---------- hero ---------- */
+
 export default function HeroView({ onStart }) {
   const { darkMode } = usePhotoboothStore();
   const { activeHero, fetchActiveHero } = useHeroSectionStore();
+  const reduce = useReducedMotion();
+
+  const [index, setIndex] = useState(0);
+  const [hold, setHold] = useState(false); // pointer is over the stage
+  const [focusHold, setFocusHold] = useState(false); // keyboard focus is inside
+  const [flash, setFlash] = useState(false);
+  const timer = useRef();
 
   useEffect(() => {
     fetchActiveHero();
   }, [fetchActiveHero]);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
-  const leftStrips =
-    activeHero?.strips?.filter(
-      (s) => s.position === 'left-back' || s.position === 'left-front'
-    ) || [];
+  const go = useCallback((delta) => setIndex((i) => mod(i + delta, N)), []);
+  const next = useCallback(() => go(1), [go]);
 
-  const rightStrips =
-    activeHero?.strips?.filter(
-      (s) => s.position === 'right-front' || s.position === 'right-back'
-    ) || [];
+  const running = !reduce && !hold && !focusHold;
+
+  useEffect(() => {
+    if (!running) return undefined;
+    const id = setInterval(next, SLIDE_MS);
+    return () => clearInterval(id);
+  }, [running, next]);
+
+  const handleStart = () => {
+    if (reduce || !FLASH_ON_START) return onStart?.();
+    setFlash(true);
+    timer.current = setTimeout(() => onStart?.(), 120);
+  };
+
+  const body = darkMode ? 'text-zinc-300' : 'text-zinc-700';
 
   return (
-    <section className="w-full min-h-[78vh] flex flex-col items-center justify-center pt-10 pb-8 px-4 relative">
-      {/* Ambient Blurred Blue Radial Aura */}
-      <div
-        className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[540px] h-[340px] rounded-full blur-[120px] pointer-events-none transition-colors duration-500 ${
-          darkMode
-            ? 'bg-gradient-to-tr from-blue-600/25 via-sky-500/20 to-blue-500/20'
-            : 'bg-gradient-to-tr from-sky-400/25 via-blue-400/20 to-sky-300/20'
-        }`}
-      />
+    <section
+      aria-labelledby="hero-title"
+      className="relative isolate flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden px-4 pb-8 pt-20 sm:px-8"
+    >
+      {/* Tagline */}
+      <header className="flex flex-col items-center text-center">
+        <p
+          id="hero-title"
+          className={`max-w-md whitespace-pre-line text-base font-medium leading-relaxed [text-wrap:balance] sm:text-lg ${body}`}
+        >
+          {activeHero?.description || 'Capture the moment, cherish the magic,\nrelive the love'}
+        </p>
+      </header>
 
-      <div className="max-w-7xl w-full flex flex-col md:flex-row items-center justify-center gap-6 md:gap-8 relative z-10">
-        {/* Left Floating Strips (Desktop) */}
-        <div className="hidden lg:flex items-center justify-end gap-3 w-72 relative">
-          {leftStrips.map((strip, idx) => {
-            const isFront = strip.position === 'left-front';
-            return (
-              <motion.div
-                key={strip.id || idx}
-                initial={{ opacity: 0, x: -30, rotate: (strip.rotation || -10) - 4 }}
-                animate={{ opacity: 1, x: 0, rotate: strip.rotation || (isFront ? -4 : -12) }}
-                transition={{ duration: 0.7, delay: isFront ? 0.2 : 0.1 }}
-                whileHover={{ scale: 1.03, zIndex: 30 }}
-                className={`${
-                  isFront ? 'w-32 shadow-2xl z-20 -ml-6 mt-10' : 'w-28 shadow-xl z-10'
-                } p-1.5 rounded-lg flex flex-col gap-1.5 cursor-pointer border relative transition-all`}
-                style={{
-                  backgroundColor: strip.frameBg || '#ffffff',
-                  borderColor: strip.frameBorder || '#e4e4e7'
-                }}
-              >
-                {(strip.photos || []).map((photoUrl, pIdx) => (
-                  <div
-                    key={pIdx}
-                    className={`${
-                      strip.layout === 'round'
-                        ? 'aspect-square rounded-full'
-                        : 'aspect-[4/3] rounded'
-                    } overflow-hidden bg-slate-100`}
-                  >
-                    <img
-                      src={getUnsplashImage(photoUrl)}
-                      alt="shot"
-                      className={`w-full h-full object-cover ${
-                        strip.isGrayscale ? 'grayscale' : ''
-                      }`}
-                    />
-                  </div>
-                ))}
-                <div
-                  className="py-1.5 text-center font-mono text-[8px] font-bold tracking-widest uppercase truncate"
-                  style={{ color: strip.textColor || '#18181b' }}
-                >
-                  {(strip.bottomText || 'foto booth').replace(/[\u{1F300}-\u{1FAFF}\u26A1\u2728]/gu, '').trim()}
-                </div>
-                {strip.badgeText && strip.badgeText.replace(/[\u{1F300}-\u{1FAFF}\u26A1\u2728]/gu, '').trim() && (
-                  <div
-                    className={`absolute -top-2 -right-2 text-[9px] font-black px-2 py-0.5 rounded-full shadow-lg border ${
-                      strip.badgeColor || 'bg-zinc-950 text-white border-blue-500/40'
+      <div
+        className="mt-5 w-full max-w-4xl"
+        onFocus={(e) => e.target.matches(':focus-visible') && setFocusHold(true)}
+        onBlur={() => setFocusHold(false)}
+      >
+        {/* Coverflow stage */}
+        <div
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Photo booth gallery"
+          aria-live={running ? 'off' : 'polite'}
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft') go(-1);
+            if (e.key === 'ArrowRight') go(1);
+          }}
+          onMouseEnter={() => setHold(true)}
+          onMouseLeave={() => setHold(false)}
+          className="relative h-[22.5rem] w-full rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 sm:h-[25rem] lg:h-[26.5rem]"
+        >
+          <motion.div
+            onPanEnd={(_, info) => {
+              const { x, y } = info.offset;
+              if (Math.abs(x) > 60 && Math.abs(x) > Math.abs(y)) go(x < 0 ? 1 : -1);
+            }}
+            className="grid h-full w-full place-items-center"
+            style={{ perspective: 1400, touchAction: 'pan-y' }}
+          >
+            {LOOP.map((slide, i) => {
+              const d = mod(i - index + N / 2, N) - N / 2;
+              const a = Math.abs(d);
+              const center = a === 0;
+              return (
+                <motion.div
+                  key={i}
+                  aria-hidden={!center}
+                  initial={reduce ? false : { x: '0%', rotateY: 0, scale: 0.6, opacity: 0 }}
+                  animate={pose(d)}
+                  transition={{ duration: reduce ? 0 : 0.8, ease: EASE }}
+                  onClick={() => !center && a <= 2 && go(d)}
+                  style={{ zIndex: 20 - Math.min(a, 12), pointerEvents: a > 2 ? 'none' : 'auto' }}
+                  className={`relative col-start-1 row-start-1 aspect-[9/14] w-[min(56vw,13.5rem)] overflow-hidden rounded-2xl bg-zinc-800 ring-1 ring-white/10 sm:w-60 lg:w-64 ${center ? 'shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)]' : 'cursor-pointer shadow-xl'
                     }`}
+                >
+                  <img
+                    src={slide.src}
+                    alt={center ? `${slide.title} — sample photo booth shot` : ''}
+                    draggable={false}
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                  <motion.span
+                    aria-hidden
+                    animate={{ opacity: center ? 0 : 0.5 }}
+                    transition={{ duration: reduce ? 0 : 0.6 }}
+                    className="absolute inset-0 bg-black"
+                  />
+                  <motion.div
+                    animate={{ opacity: center ? 1 : 0 }}
+                    transition={{ duration: reduce ? 0 : 0.5, delay: center && !reduce ? 0.35 : 0 }}
+                    className="absolute inset-0 flex flex-col justify-end text-left text-white"
                   >
-                    {strip.badgeText.replace(/[\u{1F300}-\u{1FAFF}\u26A1\u2728]/gu, '').trim()}
-                  </div>
-                )}
-              </motion.div>
-            );
-          })}
+                    <div className="bg-gradient-to-t from-black/85 via-black/45 to-transparent px-5 pb-6 pt-24">
+                      <p className="text-xl font-extrabold uppercase leading-tight tracking-wide lg:text-2xl">{slide.title}</p>
+                      <span aria-hidden className="my-2.5 block h-px w-10 bg-white/80" />
+                      <p className="text-xs text-white/80">{slide.caption}</p>
+                    </div>
+                  </motion.div>
+                </motion.div>
+              );
+            })}
+          </motion.div>
+
+          {[-1, 1].map((dir) => (
+            <button
+              key={dir}
+              type="button"
+              onClick={() => go(dir)}
+              aria-label={dir < 0 ? 'Previous photo' : 'Next photo'}
+              className={`absolute top-1/2 z-30 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/40 text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-black/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 ${dir < 0 ? 'left-0 sm:left-2' : 'right-0 sm:right-2'
+                }`}
+            >
+              {dir < 0 ? <ChevronLeft aria-hidden className="h-5 w-5" /> : <ChevronRight aria-hidden className="h-5 w-5" />}
+            </button>
+          ))}
         </div>
 
-        {/* Center Hero Branding */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="flex flex-col items-center text-center max-w-md px-2 py-4 z-20"
-        >
-          <div
-            className={`inline-flex items-center gap-3 text-[11px] font-mono tracking-[0.3em] font-bold mb-2 uppercase ${
-              darkMode ? 'text-zinc-400' : 'text-zinc-500'
-            }`}
-          >
-            <span>{activeHero?.estText || 'EST'}</span>
-            <span className={`w-1 h-1 rounded-full ${darkMode ? 'bg-zinc-600' : 'bg-zinc-400'}`} />
-            <span>{activeHero?.estYear || '2026'}</span>
+        {/* Controls: centered START */}
+        <div className="mt-6 flex w-full justify-center">
+          <div className="relative">
+            {!reduce && (
+              <motion.span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 rounded-full bg-blue-500/40"
+                animate={{ scale: [1, 1.2], opacity: [0.5, 0] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: 'easeOut', repeatDelay: 0.8 }}
+              />
+            )}
+            <motion.button
+              type="button"
+              onClick={handleStart}
+              whileHover={reduce ? undefined : { y: -2 }}
+              whileTap={reduce ? undefined : { scale: 0.97 }}
+              className="group relative z-10 inline-flex h-14 cursor-pointer items-center gap-4 overflow-hidden rounded-full bg-gradient-to-b from-blue-500 to-blue-700 pl-8 pr-2 text-base font-bold tracking-wide text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_10px_30px_-8px_rgba(37,99,235,0.6)] transition-shadow duration-300 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_16px_40px_-8px_rgba(37,99,235,0.75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+            >
+              <span className="relative z-10">{activeHero?.ctaText || 'START'}</span>
+              <span className="relative z-10 grid h-10 w-10 place-items-center rounded-full bg-white/20 ring-1 ring-inset ring-white/30 transition-transform duration-500 group-hover:rotate-12 group-hover:scale-105">
+                <Camera aria-hidden className="h-[18px] w-[18px]" strokeWidth={2.25} />
+              </span>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-[460%] motion-reduce:hidden"
+              />
+            </motion.button>
           </div>
-
-          <img
-            src={activeHero?.logoUrl || '/logos/logo.png'}
-            alt="foto booth"
-            className={`w-64 sm:w-80 md:w-[400px] h-auto object-contain transition-all duration-300 ${
-              darkMode
-                ? 'invert drop-shadow-[0_0_20px_rgba(255,255,255,0.22)]'
-                : 'drop-shadow-sm'
-            }`}
-          />
-
-          <p
-            className={`mt-5 text-sm sm:text-base leading-relaxed font-medium max-w-sm whitespace-pre-line ${
-              darkMode ? 'text-zinc-300' : 'text-zinc-600'
-            }`}
-          >
-            {activeHero?.description || 'Capture the moment, cherish the magic,\nrelive the love'}
-          </p>
-
-          <motion.button
-            whileHover={{ scale: 1.04, y: -1 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() => onStart()}
-            className="mt-8 bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white font-black text-sm tracking-[0.2em] px-9 py-4 rounded-full shadow-[0_8px_30px_rgba(37,99,235,0.42)] hover:shadow-[0_12px_36px_rgba(37,99,235,0.58)] flex items-center gap-3 transition-all cursor-pointer group"
-          >
-            <span>{activeHero?.ctaText || 'START'}</span>
-            <Camera className="w-4 h-4 fill-white/20 stroke-white stroke-[2]" />
-          </motion.button>
-
-          <span className={`mt-4 text-[11px] font-medium tracking-wide ${darkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>
-            Free forever • No sign-up • 300 DPI print ready
-          </span>
-        </motion.div>
-
-        {/* Right Floating Strips (Desktop) */}
-        <div className="hidden lg:flex items-center justify-start gap-3 w-72 relative">
-          {rightStrips.map((strip, idx) => {
-            const isFront = strip.position === 'right-front';
-            return (
-              <motion.div
-                key={strip.id || idx}
-                initial={{ opacity: 0, x: 30, rotate: (strip.rotation || 10) + 4 }}
-                animate={{ opacity: 1, x: 0, rotate: strip.rotation || (isFront ? 8 : 15) }}
-                transition={{ duration: 0.7, delay: isFront ? 0.15 : 0.25 }}
-                whileHover={{ scale: 1.03, zIndex: 30 }}
-                className={`${
-                  isFront ? 'w-32 shadow-2xl z-20 mt-8' : 'w-28 shadow-xl z-10 -ml-4 -mt-6'
-                } p-2 rounded-lg flex flex-col gap-2 cursor-pointer border relative transition-all`}
-                style={{
-                  backgroundColor: strip.frameBg || '#09090b',
-                  borderColor: strip.frameBorder || '#27272a'
-                }}
-              >
-                {(strip.photos || []).map((photoUrl, pIdx) => (
-                  <div
-                    key={pIdx}
-                    className={`${
-                      strip.layout === 'round'
-                        ? 'aspect-square rounded-full border border-zinc-800'
-                        : 'aspect-[4/3] rounded'
-                    } overflow-hidden bg-zinc-900`}
-                  >
-                    <img
-                      src={getUnsplashImage(photoUrl)}
-                      alt="shot"
-                      className={`w-full h-full object-cover ${
-                        strip.isGrayscale ? 'grayscale' : ''
-                      }`}
-                    />
-                  </div>
-                ))}
-                <div
-                  className="py-2 text-center text-[9px] font-bold"
-                  style={{ color: strip.textColor || '#38bdf8' }}
-                >
-                  <span>{(strip.bottomText || 'foto booth').replace(/[\u{1F300}-\u{1FAFF}\u26A1\u2728]/gu, '').trim()}</span>
-                </div>
-                {strip.badgeText && strip.badgeText.replace(/[\u{1F300}-\u{1FAFF}\u26A1\u2728]/gu, '').trim() && (
-                  <div
-                    className={`absolute right-[-10px] top-1/2 -translate-y-1/2 flex items-center justify-center p-1 rounded-full text-[10px] font-black shadow-lg ${
-                      strip.badgeColor || 'bg-blue-500 text-white'
-                    }`}
-                  >
-                    <span>{strip.badgeText.replace(/[\u{1F300}-\u{1FAFF}\u26A1\u2728]/gu, '').trim()}</span>
-                  </div>
-                )}
-              </motion.div>
-            );
-          })}
         </div>
       </div>
 
-      <div className="h-2" />
+      {/* Camera-flash blink on START */}
+      {flash && (
+        <motion.div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 z-[100] bg-white"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 0.75, 0] }}
+          transition={{ duration: 0.5, times: [0, 0.2, 1] }}
+          onAnimationComplete={() => setFlash(false)}
+        />
+      )}
     </section>
   );
 }

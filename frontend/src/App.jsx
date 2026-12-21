@@ -48,12 +48,12 @@ export default function App() {
     checkAuth();
   }, [checkAuth]);
 
-  // Re-verify admin session on window focus & every 5 minutes so 45m Redis expiry auto-logs out
+  // Re-verify admin session silently on window focus & every 5 minutes without unmounting the dashboard
   useEffect(() => {
     if (!isAdmin) return;
-    const handleFocus = () => checkAuth();
+    const handleFocus = () => checkAuth({ silent: true });
     window.addEventListener('focus', handleFocus);
-    const interval = setInterval(() => checkAuth(), 5 * 60 * 1000);
+    const interval = setInterval(() => checkAuth({ silent: true }), 5 * 60 * 1000);
     return () => {
       window.removeEventListener('focus', handleFocus);
       clearInterval(interval);

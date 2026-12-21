@@ -55,6 +55,26 @@ function sortAnnouncements(list) {
   });
 }
 
+async function appendImageToFormData(formData, imageFile, imageUrl) {
+  if (imageFile) {
+    formData.append('image', imageFile);
+    return;
+  }
+  if (
+    typeof imageUrl === 'string' &&
+    (imageUrl.startsWith('data:image/') || imageUrl.startsWith('blob:'))
+  ) {
+    const res = await fetch(imageUrl);
+    const blob = await res.blob();
+    const ext = blob.type?.split('/')[1] || 'png';
+    formData.append('image', blob, `announcement.${ext}`);
+    return;
+  }
+  if (imageUrl) {
+    formData.append('imageUrl', imageUrl);
+  }
+}
+
 export const useAnnouncementsStore = create((set, get) => {
   if (typeof window !== 'undefined') {
     window.addEventListener('storage', (e) => {
@@ -108,15 +128,9 @@ export const useAnnouncementsStore = create((set, get) => {
         formData.append('tag', tag);
         formData.append('isPublished', String(Boolean(isPublished)));
         formData.append('pinned', String(Boolean(pinned)));
-        if (imageFile) {
-          formData.append('image', imageFile);
-        } else if (imageUrl) {
-          formData.append('imageUrl', imageUrl);
-        }
+        await appendImageToFormData(formData, imageFile, imageUrl);
 
-        const res = await axiosInstance.post('/announcements', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        const res = await axiosInstance.post('/announcements', formData);
         const created = res.data?.data;
         if (created?._id) {
           const next = sortAnnouncements([created, ...get().announcements]);
@@ -125,8 +139,8 @@ export const useAnnouncementsStore = create((set, get) => {
           return created;
         }
       } catch (err) {
-        if (err.response?.status === 401 || err.response?.status === 403) {
-          throw new Error(err.response?.data?.message || 'Admin login required to post announcements');
+        if (err.response) {
+          throw new Error(err.response?.data?.message || 'Could not save announcement');
         }
         console.warn('POST /announcements fallback to localStorage:', err?.message);
       }
@@ -157,15 +171,17 @@ export const useAnnouncementsStore = create((set, get) => {
         if (patch.tag !== undefined) formData.append('tag', patch.tag);
         if (patch.isPublished !== undefined) formData.append('isPublished', String(Boolean(patch.isPublished)));
         if (patch.pinned !== undefined) formData.append('pinned', String(Boolean(patch.pinned)));
-        if (patch.imageFile) {
-          formData.append('image', patch.imageFile);
+        if (
+          patch.imageFile ||
+          (typeof patch.imageUrl === 'string' &&
+            (patch.imageUrl.startsWith('data:image/') || patch.imageUrl.startsWith('blob:')))
+        ) {
+          await appendImageToFormData(formData, patch.imageFile, patch.imageUrl);
         } else if (patch.imageUrl === '') {
           formData.append('removeImage', 'true');
         }
 
-        const res = await axiosInstance.put(`/announcements/${id}`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        const res = await axiosInstance.put(`/announcements/${id}`, formData);
         const updated = res.data?.data;
         if (updated?._id) {
           const next = sortAnnouncements(
@@ -176,8 +192,8 @@ export const useAnnouncementsStore = create((set, get) => {
           return updated;
         }
       } catch (err) {
-        if (err.response?.status === 401 || err.response?.status === 403) {
-          throw new Error(err.response?.data?.message || 'Admin login required to edit announcements');
+        if (err.response) {
+          throw new Error(err.response?.data?.message || 'Could not update announcement');
         }
         console.warn('PUT /announcements fallback to localStorage:', err?.message);
       }

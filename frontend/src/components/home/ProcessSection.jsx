@@ -72,15 +72,11 @@ export default function ProcessSection({ onStart }) {
     <section id="how-it-works" className="w-full max-w-6xl mx-auto px-6">
       {/* Centered Header */}
       <div className="text-center max-w-xl mx-auto mb-14">
-        <span
-          className={`text-xs font-medium italic tracking-wide ${
-            darkMode ? 'text-zinc-400' : 'text-zinc-500'
-          }`}
-        >
-          Simple Steps
-        </span>
-        <h2 className="text-3xl sm:text-4xl md:text-5xl font-black mt-1.5 tracking-tight">
-          How it works
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight">
+          How it{' '}
+          <span className="bg-gradient-to-r from-sky-400 to-blue-600 bg-clip-text text-transparent">
+            works
+          </span>
         </h2>
         <p
           className={`text-xs sm:text-sm mt-3 leading-relaxed ${
@@ -97,8 +93,8 @@ export default function ProcessSection({ onStart }) {
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
       >
-        {/* Left: Photo + Overlapping Floating Mini UI Card */}
-        <div className="lg:col-span-6 relative flex justify-center lg:justify-start pb-12 sm:pb-14">
+        {/* Left: Photo + Overlapping Floating Mini UI Card (hidden on mobile) */}
+        <div className="lg:col-span-6 relative hidden lg:flex justify-start pb-14">
           <div className="relative w-full max-w-md">
             {/* Main Photo */}
             <div

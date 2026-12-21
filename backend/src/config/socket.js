@@ -59,6 +59,15 @@ export function initSocketServer(httpServer) {
       console.log(`Socket ${socket.id} joined session: ${sessionId}`);
     });
 
+    // Admin: Join real-time feedback notification room
+    socket.on('join_admin_notifications', () => {
+      socket.join('admin:notifications');
+    });
+
+    socket.on('leave_admin_notifications', () => {
+      socket.leave('admin:notifications');
+    });
+
     // Duo: Create a 2-user booth room
     socket.on('duo_create', (ack) => {
       leaveCurrentDuoRoom(socket);

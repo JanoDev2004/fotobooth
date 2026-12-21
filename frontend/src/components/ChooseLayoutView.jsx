@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Check, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { usePhotoboothStore } from '../stores/usePhotoboothStore';
 import { useFrameStore } from '../stores/useFrameStore';
 import { TEMPLATES } from '../utils/templateDefinitions';
@@ -402,7 +402,7 @@ const CATEGORIES = [
   'Events'
 ];
 
-export default function ChooseLayoutView({ onConfirmLayout, onBack }) {
+export default function ChooseLayoutView({ onConfirmLayout, onBack, searchQuery = '' }) {
   const { selectedTemplate, setSelectedTemplate, capturedPhotos, darkMode } = usePhotoboothStore();
   const { publishedFrames, fetchPublishedFrames } = useFrameStore();
   const [activeCategory, setActiveCategory] = useState('All');
@@ -460,16 +460,26 @@ export default function ChooseLayoutView({ onConfirmLayout, onBack }) {
     return [...dynamicTemplates, ...TEMPLATES];
   }, [publishedFrames]);
 
-  // Filter templates by category
+  // Filter templates by category & search query
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredTemplates = allTemplates.filter((tpl) => {
-    if (activeCategory === 'All') return true;
-    if (activeCategory === 'Custom Frames') {
-      return tpl.category === 'Custom Frames' || tpl.isCustomFrame;
-    }
-    if (activeCategory === 'Classic Strips') {
-      return tpl.category === 'Classic Strips' || (!tpl.isGrid && tpl.shots === 4);
-    }
-    return tpl.category === activeCategory;
+    const matchesCategory =
+      activeCategory === 'All'
+        ? true
+        : activeCategory === 'Custom Frames'
+          ? tpl.category === 'Custom Frames' || tpl.isCustomFrame
+          : activeCategory === 'Classic Strips'
+            ? tpl.category === 'Classic Strips' || (!tpl.isGrid && tpl.shots === 4)
+            : tpl.category === activeCategory;
+
+    if (!matchesCategory) return false;
+    if (!normalizedQuery) return true;
+
+    const haystack = [tpl.name, tpl.category, tpl.badge, tpl.size]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalizedQuery);
   });
 
   const handleCategoryChange = (cat) => {
@@ -484,7 +494,7 @@ export default function ChooseLayoutView({ onConfirmLayout, onBack }) {
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-80px)] flex flex-col justify-between items-center px-4 py-6 md:py-8 overflow-x-hidden select-none">
+    <div className="relative min-h-[calc(100vh-80px)] flex flex-col justify-between items-center px-4 py-6 md:py-8 overflow-x-clip select-none">
       {/* Central Blended Blue Ambient Glow */}
       <div
         className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] md:w-[850px] h-[400px] md:h-[500px] rounded-full blur-[130px] pointer-events-none -z-10 transition-colors duration-500 ${
@@ -500,9 +510,6 @@ export default function ChooseLayoutView({ onConfirmLayout, onBack }) {
         animate={{ opacity: 1, y: 0 }}
         className="text-center space-y-1.5"
       >
-        <span className="text-[11px] font-black uppercase tracking-[0.25em] text-blue-500">
-          STUDIO FRAMES
-        </span>
         <h1 className={`text-4xl md:text-5xl font-black tracking-tight ${darkMode ? 'text-white' : 'text-zinc-950'}`}>
           Choose your layout
         </h1>
@@ -511,32 +518,41 @@ export default function ChooseLayoutView({ onConfirmLayout, onBack }) {
         </p>
       </motion.div>
 
-      {/* Filter Categories Pills */}
+      {/* Filter Categories Pills (swipable single row on mobile, centered wrap on desktop) */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="flex flex-wrap items-center justify-center gap-2 md:gap-3 my-4 md:my-6 max-w-3xl"
+        className="w-full max-w-3xl overflow-x-auto touch-pan-x overscroll-x-contain no-scrollbar my-4 md:my-6"
       >
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => handleCategoryChange(cat)}
-            className={`px-5 py-2 rounded-full text-xs md:text-sm font-bold transition-all cursor-pointer ${
-              activeCategory === cat
-                ? 'bg-gradient-to-r from-sky-400 to-blue-600 text-white shadow-md shadow-blue-500/30 border border-blue-600'
-                : darkMode
-                ? 'bg-zinc-900 text-zinc-300 hover:text-white border border-zinc-800 hover:border-zinc-700'
-                : 'bg-white text-zinc-700 hover:text-zinc-950 border border-zinc-200 hover:border-zinc-300 shadow-sm'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
+        <div className="flex items-center justify-start md:justify-center flex-nowrap md:flex-wrap gap-2 md:gap-3 w-max md:w-full px-1 pb-1 mx-auto">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => handleCategoryChange(cat)}
+              className={`shrink-0 whitespace-nowrap px-5 py-2 rounded-full text-xs md:text-sm font-bold transition-all cursor-pointer ${
+                activeCategory === cat
+                  ? 'bg-gradient-to-r from-sky-400 to-blue-600 text-white shadow-md shadow-blue-500/30 border border-blue-600'
+                  : darkMode
+                  ? 'bg-zinc-900 text-zinc-300 hover:text-white border border-zinc-800 hover:border-zinc-700'
+                  : 'bg-white text-zinc-700 hover:text-zinc-950 border border-zinc-200 hover:border-zinc-300 shadow-sm'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
       </motion.div>
 
       {/* Layouts Grid Area (4 cols lg, 3 cols md, 2 cols sm) */}
       <div className="w-full max-w-6xl mx-auto px-2 sm:px-4 my-2 flex-1">
+        {filteredTemplates.length === 0 ? (
+          <div className="py-16 text-center">
+            <p className={`text-sm font-medium ${darkMode ? 'text-zinc-400' : 'text-zinc-600'}`}>
+              No layouts found matching "{searchQuery}".
+            </p>
+          </div>
+        ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 items-end justify-items-center py-6">
           {filteredTemplates.map((tpl) => {
             const isSelected = selectedTemplate?.id === tpl.id;
@@ -551,22 +567,6 @@ export default function ChooseLayoutView({ onConfirmLayout, onBack }) {
                   isSelected ? 'scale-105' : 'opacity-90 hover:opacity-100'
                 }`}
               >
-                {/* Badge Overlay */}
-                {tpl.badge && (
-                  <div
-                    className="absolute -top-3 left-1/2 -translate-x-1/2 z-30 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-white shadow-md bg-blue-500 whitespace-nowrap"
-                  >
-                    {tpl.badge}
-                  </div>
-                )}
-
-                {/* Selected Checkmark Indicator */}
-                {isSelected && (
-                  <div className="absolute top-1 right-2 z-30 w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center shadow-lg border-2 border-white">
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
-                  </div>
-                )}
-
                 {/* Card Frame Preview Container */}
                 <div
                   className={`relative p-2.5 rounded-2xl transition-all shadow-sm ${
@@ -648,6 +648,7 @@ export default function ChooseLayoutView({ onConfirmLayout, onBack }) {
             );
           })}
         </div>
+        )}
       </div>
     </div>
   );

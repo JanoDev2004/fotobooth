@@ -1,8 +1,24 @@
 import crypto from 'crypto';
 import Feedback from '../models/feedback.model.js';
+import { getIO } from '../config/socket.js';
 
 const VALID_STATUSES = ['unread', 'read'];
 const VALID_DOWNLOAD_TYPES = ['strip-only', 'with-background', 'website'];
+
+async function getActiveUnreadCount() {
+  return Feedback.countDocuments({
+    status: 'unread',
+    notificationDismissed: { $ne: true },
+  });
+}
+
+function emitAdminNotification(event, payload) {
+  try {
+    getIO().to('admin:notifications').emit(event, payload);
+  } catch {
+    // Socket server may not be initialized in isolated test runs
+  }
+}
 
 /** Generates a random anonymous user ID such as "User-A4F9C2". */
 function generateAnonymousUserId() {
@@ -38,6 +54,12 @@ export async function createFeedback(req, res, next) {
       message: message.slice(0, 1500),
       downloadType,
       status: 'unread',
+    });
+
+    const unreadCount = await getActiveUnreadCount();
+    emitAdminNotification('feedback_notification', {
+      feedback: created,
+      unreadCount,
     });
 
     return res.status(201).json({
@@ -134,6 +156,10 @@ export async function updateFeedbackStatus(req, res, next) {
       return res.status(404).json({ success: false, message: 'Feedback not found' });
     }
 
+    emitAdminNotification('feedback_notification_sync', {
+      unreadCount: await getActiveUnreadCount(),
+    });
+
     return res.json({ success: true, data: updated });
   } catch (error) {
     next(error);
@@ -153,6 +179,75 @@ export async function getFeaturedFeedback(req, res, next) {
       .lean();
 
     return res.json({ success: true, data: items });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Fetch recent user feedback notifications & unread count for AdminHeader bell modal
+ * @route   GET /api/feedback/notifications
+ * @access  Private (Admin only -> protectRoute, requireAdmin)
+ */
+export async function getFeedbackNotifications(req, res, next) {
+  try {
+    const limit = Math.min(25, Math.max(1, Number(req.query.limit) || 10));
+    const activeFilter = { notificationDismissed: { $ne: true } };
+    const [items, unreadCount] = await Promise.all([
+      Feedback.find(activeFilter).sort({ createdAt: -1 }).limit(limit).lean(),
+      Feedback.countDocuments({ ...activeFilter, status: 'unread' }),
+    ]);
+
+    return res.json({
+      success: true,
+      data: items,
+      unreadCount,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Mark all unread feedback notifications as read
+ * @route   PATCH /api/feedback/notifications/read-all
+ * @access  Private (Admin only -> protectRoute, requireAdmin)
+ */
+export async function markAllFeedbackRead(req, res, next) {
+  try {
+    await Feedback.updateMany(
+      { status: 'unread', notificationDismissed: { $ne: true } },
+      { $set: { status: 'read' } }
+    );
+    emitAdminNotification('feedback_notification_sync', { unreadCount: 0 });
+    return res.json({ success: true, unreadCount: 0 });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Remove a feedback item from the AdminHeader notification list without deleting the feedback itself
+ * @route   DELETE /api/feedback/notifications/:id
+ * @access  Private (Admin only -> protectRoute, requireAdmin)
+ */
+export async function dismissFeedbackNotification(req, res, next) {
+  try {
+    const updated = await Feedback.findByIdAndUpdate(
+      req.params.id,
+      { notificationDismissed: true, status: 'read' },
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Feedback not found' });
+    }
+
+    emitAdminNotification('feedback_notification_sync', {
+      unreadCount: await getActiveUnreadCount(),
+    });
+
+    return res.json({ success: true, message: 'Notification removed' });
   } catch (error) {
     next(error);
   }

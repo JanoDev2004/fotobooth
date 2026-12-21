@@ -10,6 +10,7 @@ export default function FooterSection() {
 
   return (
     <footer
+      id="contacts"
       className={`w-full border-t py-8 px-6 mt-auto mb-0 transition-colors duration-300 ${
         darkMode
           ? 'border-zinc-800/80 bg-[#090a0f] text-zinc-400'

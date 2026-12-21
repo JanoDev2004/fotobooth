@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Megaphone,
   Plus,
@@ -77,29 +78,26 @@ export default function AdminAnnouncementsManager({ darkMode }) {
     setIsPublished(post.isPublished !== false);
     setPinned(Boolean(post.pinned));
     setShowForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleImageUpload = (e) => {
     const file = e.target.files?.[0];
-    e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Please upload an image file (PNG, JPG, WebP)');
+      toast.error('Please upload an image file (PNG, JPG, WebP, GIF, AVIF)');
+      e.target.value = '';
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
       toast.error('Image exceeds 10MB limit');
+      e.target.value = '';
       return;
     }
 
     setImageFile(file);
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      if (typeof ev.target?.result === 'string') {
-        setImageUrl(ev.target.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    setImageUrl(URL.createObjectURL(file));
+    e.target.value = '';
   };
 
   const handleSubmit = async (e) => {
@@ -191,8 +189,17 @@ export default function AdminAnnouncementsManager({ darkMode }) {
       </div>
 
       {/* Create / Edit Form */}
-      {showForm && (
-        <form onSubmit={handleSubmit} className={`p-6 rounded-2xl border space-y-4 ${cardClass}`}>
+      <AnimatePresence initial={false}>
+        {showForm && (
+          <motion.form
+            key="announcement-form"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            onSubmit={handleSubmit}
+            className={`p-6 rounded-2xl border space-y-4 ${cardClass}`}
+          >
           <h3 className="text-sm font-black uppercase tracking-wider text-blue-500">
             {editingId ? 'Edit Announcement' : 'Create New Announcement'}
           </h3>
@@ -256,7 +263,7 @@ export default function AdminAnnouncementsManager({ darkMode }) {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
                   onChange={handleImageUpload}
                   className="hidden"
                 />
@@ -334,8 +341,9 @@ export default function AdminAnnouncementsManager({ darkMode }) {
               </span>
             </button>
           </div>
-        </form>
-      )}
+        </motion.form>
+        )}
+      </AnimatePresence>
 
       {/* Existing Announcements Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

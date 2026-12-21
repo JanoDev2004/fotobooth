@@ -41,7 +41,104 @@ export const useFeedbackStore = create((set, get) => {
   return {
     feedbackItems: loadFeedback(),
     featuredItems: loadFeedback().filter((f) => Boolean(f.isFeatured)),
+    notifications: [],
+    unreadNotificationCount: 0,
+    notificationsLoading: false,
     loading: false,
+
+    fetchFeedbackNotifications: async (limit = 10) => {
+      set({ notificationsLoading: true });
+      try {
+        const res = await axiosInstance.get(`/feedback/notifications?limit=${limit}`);
+        const list = Array.isArray(res.data?.data) ? res.data.data : [];
+        const unreadCount = Number(res.data?.unreadCount) || 0;
+        set({
+          notifications: list,
+          unreadNotificationCount: unreadCount,
+          notificationsLoading: false,
+        });
+        return { items: list, unreadCount };
+      } catch (err) {
+        const local = get().feedbackItems.slice(0, limit);
+        const localUnread = get().feedbackItems.filter((f) => f.status === 'unread').length;
+        set({
+          notifications: local,
+          unreadNotificationCount: localUnread,
+          notificationsLoading: false,
+        });
+        return { items: local, unreadCount: localUnread };
+      }
+    },
+
+    markNotificationAsRead: async (id) => {
+      const target = get().notifications.find((n) => n._id === id);
+      const wasUnread = target?.status === 'unread';
+      const nextNotifications = get().notifications.map((n) =>
+        n._id === id ? { ...n, status: 'read' } : n
+      );
+      set({
+        notifications: nextNotifications,
+        unreadNotificationCount: wasUnread
+          ? Math.max(0, get().unreadNotificationCount - 1)
+          : get().unreadNotificationCount,
+      });
+      await get().updateFeedbackStatus(id, { status: 'read' });
+    },
+
+    markAllNotificationsAsRead: async () => {
+      const nextNotifications = get().notifications.map((n) => ({ ...n, status: 'read' }));
+      const nextFeedback = get().feedbackItems.map((item) => ({ ...item, status: 'read' }));
+      saveFeedback(nextFeedback);
+      set({
+        notifications: nextNotifications,
+        feedbackItems: nextFeedback,
+        unreadNotificationCount: 0,
+      });
+
+      try {
+        await axiosInstance.patch('/feedback/notifications/read-all');
+      } catch (err) {
+        console.warn('PATCH /feedback/notifications/read-all error:', err?.message);
+      }
+    },
+
+    dismissNotification: async (id) => {
+      const nextNotifications = get().notifications.filter((n) => n._id !== id);
+      const nextFeedback = get().feedbackItems.map((item) =>
+        item._id === id ? { ...item, notificationDismissed: true, status: 'read' } : item
+      );
+      saveFeedback(nextFeedback);
+      set({
+        notifications: nextNotifications,
+        feedbackItems: nextFeedback,
+        unreadNotificationCount: nextNotifications.filter((n) => n.status === 'unread').length,
+      });
+
+      try {
+        await axiosInstance.delete(`/feedback/notifications/${id}`);
+      } catch (err) {
+        console.warn('DELETE /feedback/notifications error:', err?.message);
+      }
+    },
+
+    receiveRealtimeNotification: ({ feedback, unreadCount } = {}) => {
+      if (!feedback?._id) return;
+      const existingNotifs = get().notifications.filter((n) => n._id !== feedback._id);
+      const nextNotifications = [feedback, ...existingNotifs].slice(0, 25);
+
+      const existingItems = get().feedbackItems.filter((f) => f._id !== feedback._id);
+      const nextItems = [feedback, ...existingItems];
+      saveFeedback(nextItems);
+
+      set({
+        notifications: nextNotifications,
+        feedbackItems: nextItems,
+        unreadNotificationCount:
+          typeof unreadCount === 'number'
+            ? unreadCount
+            : nextNotifications.filter((n) => n.status === 'unread').length,
+      });
+    },
 
     fetchFeaturedFeedback: async () => {
       try {
@@ -134,16 +231,28 @@ export const useFeedbackStore = create((set, get) => {
             }
           : item
       );
+      const nextNotifications = get().notifications.map((n) =>
+        n._id === id && status ? { ...n, status } : n
+      );
       saveFeedback(next);
-      set({ feedbackItems: next });
+      set({
+        feedbackItems: next,
+        notifications: nextNotifications,
+        unreadNotificationCount: nextNotifications.filter((n) => n.status === 'unread').length,
+      });
 
       try {
         const res = await axiosInstance.patch(`/feedback/${id}/status`, { status });
         const updated = res.data?.data;
         if (updated?._id) {
           const synced = get().feedbackItems.map((item) => (item._id === id ? updated : item));
+          const syncedNotifs = get().notifications.map((n) => (n._id === id ? updated : n));
           saveFeedback(synced);
-          set({ feedbackItems: synced });
+          set({
+            feedbackItems: synced,
+            notifications: syncedNotifs,
+            unreadNotificationCount: syncedNotifs.filter((n) => n.status === 'unread').length,
+          });
         }
       } catch (err) {
         console.warn('PATCH /feedback status error:', err?.message);
@@ -183,10 +292,13 @@ export const useFeedbackStore = create((set, get) => {
 
     deleteFeedback: async (id) => {
       const next = get().feedbackItems.filter((item) => item._id !== id);
+      const nextNotifications = get().notifications.filter((n) => n._id !== id);
       saveFeedback(next);
       set({
         feedbackItems: next,
         featuredItems: next.filter((f) => Boolean(f.isFeatured)),
+        notifications: nextNotifications,
+        unreadNotificationCount: nextNotifications.filter((n) => n.status === 'unread').length,
       });
 
       try {

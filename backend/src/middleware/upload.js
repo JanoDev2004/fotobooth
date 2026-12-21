@@ -3,7 +3,13 @@ import multer from 'multer';
 // Use memory storage so we can validate and stream directly to Cloudinary without saving temp files to disk
 const storage = multer.memoryStorage();
 
-const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const allowedMimeTypes = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif'
+];
 
 const fileFilter = (req, file, cb) => {
   if (allowedMimeTypes.includes(file.mimetype)) {

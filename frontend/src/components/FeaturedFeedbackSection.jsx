@@ -179,7 +179,13 @@ export default function FeaturedFeedbackSection() {
       <div className="text-center max-w-2xl mx-auto mb-14">
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-regular tracking-tight leading-tight">
           Read reviews,
-          <span className="block font-bold mt-0.5">capture with confidence.</span>
+          <span className="block font-bold mt-0.5">
+            capture with{' '}
+            <span className="bg-gradient-to-r from-sky-400 to-blue-600 bg-clip-text text-transparent">
+              confidence
+            </span>
+            .
+          </span>
         </h2>
 
         <div

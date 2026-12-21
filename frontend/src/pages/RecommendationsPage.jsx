@@ -114,16 +114,7 @@ export default function RecommendationsPage() {
     <div className="min-h-screen pt-14 pb-20 px-6 relative overflow-x-clip">
       <div className="max-w-6xl mx-auto relative z-10 space-y-14">
         {/* Editorial Header */}
-        <div className="text-center max-w-2xl mx-auto space-y-3">
-          <span
-            className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.28em] ${
-              darkMode ? 'text-zinc-400' : 'text-zinc-500'
-            }`}
-          >
-            <MessageSquare className="w-3.5 h-3.5" />
-            <span>Anonymous Website Feedback</span>
-          </span>
-
+        <div className="text-center max-w-2xl mx-auto space-y-3 mt-8">
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight leading-tight">
             Share your thoughts,
             <span className="block font-bold mt-0.5">help us make it better.</span>

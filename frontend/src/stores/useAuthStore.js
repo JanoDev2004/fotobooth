@@ -8,7 +8,7 @@ function formatUser(user) {
   return safeUser;
 }
 
-export const useAuthStore = create((set) => ({
+export const useAuthStore = create((set, get) => ({
   user: null,
   isAdmin: false,
   loading: false,
@@ -95,8 +95,10 @@ export const useAuthStore = create((set) => ({
     toast.success("Logged out successfully");
   },
 
-  checkAuth: async () => {
-    set({ checkingAuth: true });
+  checkAuth: async ({ silent = false } = {}) => {
+    if (!silent && !get().user) {
+      set({ checkingAuth: true });
+    }
     try {
       const res = await axiosInstance.get("/auth/profile");
       const safeUser = formatUser(res.data?.user || res.data);
