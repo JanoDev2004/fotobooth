@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Camera, ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePhotoboothStore } from '../stores/usePhotoboothStore';
 import { useHeroSectionStore } from '../stores/useHeroSectionStore';
+import { useHeroSlideStore } from '../stores/useHeroSlideStore';
 
 /* ---------- gallery data (files live in frontend/public/pinterest images/) ---------- */
 
@@ -47,7 +48,24 @@ const pose = (d) => {
 export default function HeroView({ onStart }) {
   const { darkMode } = usePhotoboothStore();
   const { activeHero, fetchActiveHero } = useHeroSectionStore();
+  const { publicSlides, fetchPublicHeroSlides } = useHeroSlideStore();
   const reduce = useReducedMotion();
+
+  const slides = useMemo(() => {
+    const communitySlides = (publicSlides || []).map((s) => ({
+      file: s._id,
+      src: s.imageUrl,
+      title: s.title || 'Community Shot',
+      caption: s.caption || 'Captured on Foto Booth',
+    }));
+    return communitySlides.length > 0 ? [...communitySlides, ...SLIDES] : SLIDES;
+  }, [publicSlides]);
+
+  const loopSlides = useMemo(() => {
+    const m = slides.length;
+    return Array.from({ length: m * Math.ceil(10 / m) }, (_, i) => slides[i % m]);
+  }, [slides]);
+  const totalLoop = loopSlides.length;
 
   const [index, setIndex] = useState(0);
   const [hold, setHold] = useState(false); // pointer is over the stage
@@ -57,10 +75,11 @@ export default function HeroView({ onStart }) {
 
   useEffect(() => {
     fetchActiveHero();
-  }, [fetchActiveHero]);
+    fetchPublicHeroSlides();
+  }, [fetchActiveHero, fetchPublicHeroSlides]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const go = useCallback((delta) => setIndex((i) => mod(i + delta, N)), []);
+  const go = useCallback((delta) => setIndex((i) => mod(i + delta, totalLoop)), [totalLoop]);
   const next = useCallback(() => go(1), [go]);
 
   const running = !reduce && !hold && !focusHold;
@@ -88,9 +107,12 @@ export default function HeroView({ onStart }) {
       <header className="flex flex-col items-center text-center">
         <p
           id="hero-title"
-          className={`max-w-md whitespace-pre-line text-base font-medium leading-relaxed [text-wrap:balance] sm:text-lg ${body}`}
+          className={`max-w-lg whitespace-pre-line text-base font-medium leading-relaxed [text-wrap:balance] sm:text-lg ${body}`}
         >
-          {activeHero?.description || 'Capture the moment, cherish the magic,\nrelive the love'}
+          {activeHero?.description &&
+          activeHero.description !== 'Capture the moment, cherish the magic,\nrelive the love'
+            ? activeHero.description
+            : 'Moments captured and shared by our community.\nCreate your own photostrip and save it to be featured here.'}
         </p>
       </header>
 
@@ -122,8 +144,8 @@ export default function HeroView({ onStart }) {
             className="grid h-full w-full place-items-center"
             style={{ perspective: 1400, touchAction: 'pan-y' }}
           >
-            {LOOP.map((slide, i) => {
-              const d = mod(i - index + N / 2, N) - N / 2;
+            {loopSlides.map((slide, i) => {
+              const d = mod(i - index + totalLoop / 2, totalLoop) - totalLoop / 2;
               const a = Math.abs(d);
               const center = a === 0;
               return (

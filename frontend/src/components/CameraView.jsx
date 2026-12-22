@@ -658,7 +658,13 @@ export default function CameraView({
       <div className={`flex flex-col items-center w-full transition-all duration-300 relative z-10 ${cameraOrientation === 'portrait' ? 'max-w-md sm:max-w-lg' : 'max-w-3xl'
         }`}>
         {/* Countdown Duration Picker, Upload Image & Left-Aligned Back to Stage */}
-        <div className="mb-3 w-full relative flex items-center justify-between sm:justify-center flex-wrap gap-3">
+        <div
+          className={`mb-3 w-full relative flex items-center flex-wrap gap-3 ${
+            !isSessionActive && stripCaptureMode
+              ? 'justify-between sm:justify-center'
+              : 'justify-center'
+          }`}
+        >
           {!isSessionActive && stripCaptureMode && (
             <button
               type="button"
@@ -797,21 +803,18 @@ export default function CameraView({
           </AnimatePresence>
 
           {/* Countdown Display Overlay */}
-          <AnimatePresence>
-            {countdownDisplay !== null && (
+          <AnimatePresence mode="wait">
+            {typeof countdownDisplay === 'number' && (
               <motion.div
                 key={countdownDisplay}
-                initial={{ scale: 0.5, opacity: 0 }}
-                animate={{ scale: 1.15, opacity: 1 }}
-                exit={{ scale: 1.4, opacity: 0 }}
-                transition={{ duration: 0.25 }}
-                className="absolute z-40 flex flex-col items-center justify-center"
+                initial={{ scale: 0.7, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 1.15, opacity: 0 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center"
               >
-                <span className="text-8xl md:text-9xl font-black text-white drop-shadow-[0_10px_30px_rgba(0,0,0,0.85)]">
+                <span className="text-7xl sm:text-8xl md:text-9xl font-black tabular-nums tracking-tight text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.65)] select-none">
                   {countdownDisplay}
-                </span>
-                <span className="text-xs font-bold uppercase tracking-widest text-sky-400 mt-2 bg-zinc-950/90 px-4 py-1.5 rounded-full border border-blue-500/40">
-                  Shot {currentShotIndex} of {totalShots}
                 </span>
               </motion.div>
             )}

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { SlidersHorizontal, X, Download, Share2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePhotoboothStore } from '../stores/usePhotoboothStore';
+import { useHeroSlideStore } from '../stores/useHeroSlideStore';
 import { TEMPLATES } from '../utils/templateDefinitions';
 import {
   STAGE_WIDTH,
@@ -22,6 +23,7 @@ import PhotoStripLeftPanel from './photo-editor/PhotoStripLeftPanel';
 import PhotoStripRightPanel from './photo-editor/PhotoStripRightPanel';
 import StripTemplateModal from './photo-editor/StripTemplateModal';
 import PostDownloadFeedbackModal from './photo-editor/PostDownloadFeedbackModal';
+import SaveToGalleryModal from './photo-editor/SaveToGalleryModal';
 
 export default function PhotoStripEditor() {
   const {
@@ -73,7 +75,9 @@ export default function PhotoStripEditor() {
   const [stickerGesture, setStickerGesture] = useState(null);
   const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [iosSavePreview, setIosSavePreview] = useState(null); // { url, blob, filename, downloadType }
+  const { submitHeroSlide, submitting: isSavingToCloud } = useHeroSlideStore();
 
   const isIOSDevice = () => {
     if (typeof navigator === 'undefined') return false;
@@ -876,6 +880,99 @@ export default function PhotoStripEditor() {
     }
   };
 
+  const buildCompositeStageCanvas = async () => {
+    const exportMult = 3; // 360x640 -> 1080x1920 Instagram Story
+    const exportW = STAGE_WIDTH * exportMult;
+    const exportH = STAGE_HEIGHT * exportMult;
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = exportW;
+    outCanvas.height = exportH;
+    const ctx = outCanvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D unavailable');
+
+    // 1. Draw stage background
+    if (stageBg.type === 'image' && stageBg.imageUrl) {
+      ctx.fillStyle = stageBg.color || '#ffffff';
+      ctx.fillRect(0, 0, exportW, exportH);
+      const bgImg = await loadImageAsync(stageBg.imageUrl);
+      if (bgImg) {
+        const imgRatio = (bgImg.naturalWidth || 1) / (bgImg.naturalHeight || 1);
+        const targetRatio = exportW / exportH;
+        let dw = exportW;
+        let dh = exportH;
+        let dx = 0;
+        let dy = 0;
+        if (stageBg.fit === 'contain') {
+          if (imgRatio > targetRatio) {
+            dh = exportW / imgRatio;
+            dy = (exportH - dh) / 2;
+          } else {
+            dw = exportH * imgRatio;
+            dx = (exportW - dw) / 2;
+          }
+        } else if (imgRatio > targetRatio) {
+          dw = exportH * imgRatio;
+          dx = (exportW - dw) / 2;
+        } else {
+          dh = exportW / imgRatio;
+          dy = (exportH - dh) / 2;
+        }
+        ctx.drawImage(bgImg, dx, dy, dw, dh);
+      }
+    } else if (stageBg.type === 'gradient' && Array.isArray(stageBg.colors)) {
+      const grad = ctx.createLinearGradient(0, 0, exportW, exportH);
+      grad.addColorStop(0, stageBg.colors[0]);
+      grad.addColorStop(1, stageBg.colors[1]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, exportW, exportH);
+    } else {
+      ctx.fillStyle = stageBg.color || '#ffffff';
+      ctx.fillRect(0, 0, exportW, exportH);
+    }
+
+    // 2. Draw all movable photostrip layers in z-order
+    for (const strip of stageStrips) {
+      const srcUrl = strip.kind === 'uploaded' ? strip.src : strip.previewUrl;
+      const stripImg = await loadImageAsync(srcUrl);
+      if (!stripImg) continue;
+
+      const baseScale = getStripBaseScale(strip.width, strip.height);
+      const drawW = strip.width * baseScale * strip.scale * exportMult;
+      const drawH = strip.height * baseScale * strip.scale * exportMult;
+
+      ctx.save();
+      ctx.translate(exportW / 2 + strip.x * exportMult, exportH / 2 + strip.y * exportMult);
+      ctx.rotate((strip.rotation * Math.PI) / 180);
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+      ctx.shadowBlur = 24 * exportMult;
+      ctx.shadowOffsetY = 8 * exportMult;
+
+      const uploadedFilter =
+        strip.kind === 'uploaded' && strip.activePhotoFilter !== 'none'
+          ? PHOTO_FILTERS.find((f) => f.id === strip.activePhotoFilter)?.css || 'none'
+          : 'none';
+      if (uploadedFilter !== 'none') {
+        ctx.filter = uploadedFilter;
+      }
+      ctx.drawImage(stripImg, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.filter = 'none';
+      ctx.restore();
+    }
+
+    // 3. Draw stage-wide stickers
+    for (const stk of stageStickers) {
+      const stkImg = await loadImageAsync(stk.src);
+      if (!stkImg) continue;
+      ctx.save();
+      ctx.translate(exportW / 2 + stk.x * exportMult, exportH / 2 + stk.y * exportMult);
+      ctx.rotate((stk.rotation * Math.PI) / 180);
+      drawContainSticker(ctx, stkImg, stk.size * stk.scale * exportMult);
+      ctx.restore();
+    }
+
+    return outCanvas;
+  };
+
   const handleDownloadWithBackground = async () => {
     if (stageStrips.length === 0 || isExporting) return;
 
@@ -884,95 +981,7 @@ export default function PhotoStripEditor() {
     setIsExporting(true);
 
     try {
-      const exportMult = 3; // 360x640 -> 1080x1920 Instagram Story
-      const exportW = STAGE_WIDTH * exportMult;
-      const exportH = STAGE_HEIGHT * exportMult;
-      const outCanvas = document.createElement('canvas');
-      outCanvas.width = exportW;
-      outCanvas.height = exportH;
-      const ctx = outCanvas.getContext('2d');
-      if (!ctx) throw new Error('Canvas 2D unavailable');
-
-      // 1. Draw stage background
-      if (stageBg.type === 'image' && stageBg.imageUrl) {
-        ctx.fillStyle = stageBg.color || '#ffffff';
-        ctx.fillRect(0, 0, exportW, exportH);
-        const bgImg = await loadImageAsync(stageBg.imageUrl);
-        if (bgImg) {
-          const imgRatio = (bgImg.naturalWidth || 1) / (bgImg.naturalHeight || 1);
-          const targetRatio = exportW / exportH;
-          let dw = exportW;
-          let dh = exportH;
-          let dx = 0;
-          let dy = 0;
-          if (stageBg.fit === 'contain') {
-            if (imgRatio > targetRatio) {
-              dh = exportW / imgRatio;
-              dy = (exportH - dh) / 2;
-            } else {
-              dw = exportH * imgRatio;
-              dx = (exportW - dw) / 2;
-            }
-          } else if (imgRatio > targetRatio) {
-            dw = exportH * imgRatio;
-            dx = (exportW - dw) / 2;
-          } else {
-            dh = exportW / imgRatio;
-            dy = (exportH - dh) / 2;
-          }
-          ctx.drawImage(bgImg, dx, dy, dw, dh);
-        }
-      } else if (stageBg.type === 'gradient' && Array.isArray(stageBg.colors)) {
-        const grad = ctx.createLinearGradient(0, 0, exportW, exportH);
-        grad.addColorStop(0, stageBg.colors[0]);
-        grad.addColorStop(1, stageBg.colors[1]);
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, exportW, exportH);
-      } else {
-        ctx.fillStyle = stageBg.color || '#ffffff';
-        ctx.fillRect(0, 0, exportW, exportH);
-      }
-
-      // 2. Draw all movable photostrip layers in z-order
-      for (const strip of stageStrips) {
-        const srcUrl = strip.kind === 'uploaded' ? strip.src : strip.previewUrl;
-        const stripImg = await loadImageAsync(srcUrl);
-        if (!stripImg) continue;
-
-        const baseScale = getStripBaseScale(strip.width, strip.height);
-        const drawW = strip.width * baseScale * strip.scale * exportMult;
-        const drawH = strip.height * baseScale * strip.scale * exportMult;
-
-        ctx.save();
-        ctx.translate(exportW / 2 + strip.x * exportMult, exportH / 2 + strip.y * exportMult);
-        ctx.rotate((strip.rotation * Math.PI) / 180);
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-        ctx.shadowBlur = 24 * exportMult;
-        ctx.shadowOffsetY = 8 * exportMult;
-
-        const uploadedFilter =
-          strip.kind === 'uploaded' && strip.activePhotoFilter !== 'none'
-            ? PHOTO_FILTERS.find((f) => f.id === strip.activePhotoFilter)?.css || 'none'
-            : 'none';
-        if (uploadedFilter !== 'none') {
-          ctx.filter = uploadedFilter;
-        }
-        ctx.drawImage(stripImg, -drawW / 2, -drawH / 2, drawW, drawH);
-        ctx.filter = 'none';
-        ctx.restore();
-      }
-
-      // 3. Draw stage-wide stickers
-      for (const stk of stageStickers) {
-        const stkImg = await loadImageAsync(stk.src);
-        if (!stkImg) continue;
-        ctx.save();
-        ctx.translate(exportW / 2 + stk.x * exportMult, exportH / 2 + stk.y * exportMult);
-        ctx.rotate((stk.rotation * Math.PI) / 180);
-        drawContainSticker(ctx, stkImg, stk.size * stk.scale * exportMult);
-        ctx.restore();
-      }
-
+      const outCanvas = await buildCompositeStageCanvas();
       const filename = `fotobooth-story-${Date.now()}.png`;
       await exportCanvasToDevice(outCanvas, filename, 'with-background', 'Downloaded Instagram Story PNG!');
     } catch (err) {
@@ -980,6 +989,28 @@ export default function PhotoStripEditor() {
       toast.error('Could not export with background');
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  const handleConfirmSaveToCloud = async ({ title, caption, authorName, agreedToTerms }) => {
+    if (stageStrips.length === 0) return;
+    setSelectedStickerId(null);
+    try {
+      const outCanvas = await buildCompositeStageCanvas();
+      const blob = await canvasToPngBlob(outCanvas);
+      if (!blob) throw new Error('Failed to render photostrip image');
+
+      await submitHeroSlide({
+        blob,
+        title,
+        caption,
+        authorName,
+        agreedToTerms,
+      });
+      setIsSaveModalOpen(false);
+      toast.success('Saved! An admin can now feature your photostrip on the homepage.');
+    } catch (err) {
+      toast.error(err.message || 'Could not save photostrip');
     }
   };
 
@@ -1116,6 +1147,7 @@ export default function PhotoStripEditor() {
         isExporting={isExporting}
         onDownloadWithBackground={handleDownloadWithBackground}
         onDownloadStripOnly={handleDownloadStripOnly}
+        onOpenSaveModal={() => setIsSaveModalOpen(true)}
         onRetake={handleRetake}
       />
 
@@ -1166,6 +1198,15 @@ export default function PhotoStripEditor() {
         onSwapSelectedTemplate={handleSwapSelectedTemplate}
         onAddNewStripWithPhotos={handleAddNewStripWithPhotos}
         onAddNewStripWithCamera={handleAddNewStripWithCamera}
+      />
+
+      {/* Save to Cloud Gallery Permission Modal */}
+      <SaveToGalleryModal
+        isOpen={isSaveModalOpen}
+        onClose={() => setIsSaveModalOpen(false)}
+        onConfirm={handleConfirmSaveToCloud}
+        isSaving={isSavingToCloud}
+        darkMode={darkMode}
       />
 
       {/* iOS Save-to-Photos Fallback Modal */}

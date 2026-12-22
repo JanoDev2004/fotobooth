@@ -13,7 +13,7 @@ export const FALLBACK_HERO = {
   estText: 'EST',
   estYear: '2026',
   logoUrl: '/logos/logo.png',
-  description: 'Capture the moment, cherish the magic,\nrelive the love',
+  description: 'Moments captured and shared by our community.\nCreate your own photostrip and save it to be featured here.',
   ctaText: 'START',
   strips: [
     {

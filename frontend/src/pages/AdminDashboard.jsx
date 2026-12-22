@@ -9,6 +9,7 @@ import AdminHeader from '../components/admin/AdminHeader';
 import AdminOverviewView from '../components/admin/AdminOverviewView';
 import AdminAnalyticsView from '../components/admin/AdminAnalyticsView';
 import AdminAnnouncementsManager from '../components/admin/AdminAnnouncementsManager';
+import AdminHeroSlidesView from '../components/admin/AdminHeroSlidesView';
 import AdminFeedbackView from '../components/admin/AdminFeedbackView';
 
 export default function AdminDashboard() {
@@ -22,6 +23,7 @@ export default function AdminDashboard() {
       const p = window.location.pathname;
       if (p.includes('/analytics')) return 'analytics';
       if (p.includes('/announcements')) return 'announcements';
+      if (p.includes('/hero-gallery')) return 'hero-slides';
       if (p.includes('/feedback')) return 'feedback';
     }
     return 'overview';
@@ -36,6 +38,8 @@ export default function AdminDashboard() {
       setActiveNav('analytics');
     } else if (p.includes('/announcements')) {
       setActiveNav('announcements');
+    } else if (p.includes('/hero-gallery')) {
+      setActiveNav('hero-slides');
     } else if (p.includes('/feedback')) {
       setActiveNav('feedback');
     } else if (p === '/admin/dashboard') {
@@ -49,6 +53,8 @@ export default function AdminDashboard() {
       navigate('/admin/dashboard/analytics');
     } else if (navId === 'announcements') {
       navigate('/admin/dashboard/announcements');
+    } else if (navId === 'hero-slides') {
+      navigate('/admin/dashboard/hero-gallery');
     } else if (navId === 'feedback') {
       navigate('/admin/dashboard/feedback');
     } else if (location.pathname !== '/admin/dashboard') {
@@ -136,6 +142,18 @@ export default function AdminDashboard() {
                 transition={{ duration: 0.15 }}
               >
                 <AdminAnnouncementsManager darkMode={darkMode} />
+              </motion.div>
+            )}
+
+            {activeNav === 'hero-slides' && (
+              <motion.div
+                key="hero-slides"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.15 }}
+              >
+                <AdminHeroSlidesView darkMode={darkMode} />
               </motion.div>
             )}
 

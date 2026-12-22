@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { flushSync } from 'react-dom';
 import {
   Search,
@@ -17,10 +17,12 @@ import {
   Trash2,
   MailOpen,
   Mail,
+  Images,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useFeedbackStore } from '../../stores/useFeedbackStore';
+import { useHeroSlideStore } from '../../stores/useHeroSlideStore';
 import { formatDate } from '../../utils/dateFormat';
 import { connectSocket } from '../../lib/socket';
 
@@ -46,9 +48,9 @@ export default function AdminHeader({
   const themeBtnRef = useRef(null);
 
   const {
-    notifications,
-    unreadNotificationCount,
-    notificationsLoading,
+    notifications: feedbackNotifications,
+    unreadNotificationCount: unreadFeedbackCount,
+    notificationsLoading: feedbackNotifsLoading,
     fetchFeedbackNotifications,
     markNotificationAsRead,
     markAllNotificationsAsRead,
@@ -57,8 +59,38 @@ export default function AdminHeader({
     receiveRealtimeNotification,
   } = useFeedbackStore();
 
+  const {
+    notifications: slideNotifications,
+    unreadNotificationCount: unreadSlideCount,
+    notificationsLoading: slideNotifsLoading,
+    fetchHeroSlideNotifications,
+    markHeroSlideNotificationAsRead,
+    markAllHeroSlideNotificationsAsRead,
+    updateHeroSlideNotificationStatus,
+    dismissHeroSlideNotification,
+    receiveRealtimeHeroSlideNotification,
+  } = useHeroSlideStore();
+
+  const totalUnreadCount = unreadFeedbackCount + unreadSlideCount;
+  const notificationsLoading = feedbackNotifsLoading || slideNotifsLoading;
+
+  const combinedNotifications = useMemo(() => {
+    const fb = (feedbackNotifications || []).map((item) => ({
+      ...item,
+      _notifType: 'feedback',
+    }));
+    const slides = (slideNotifications || []).map((item) => ({
+      ...item,
+      _notifType: 'hero-slide',
+    }));
+    return [...fb, ...slides].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }, [feedbackNotifications, slideNotifications]);
+
   useEffect(() => {
     fetchFeedbackNotifications();
+    fetchHeroSlideNotifications();
 
     const socket = connectSocket();
     const joinRoom = () => socket.emit('join_admin_notifications');
@@ -68,23 +100,38 @@ export default function AdminHeader({
     const handleRealtimeFeedback = (payload) => {
       receiveRealtimeNotification(payload);
     };
-
-    const handleNotificationSync = () => {
+    const handleFeedbackSync = () => {
       fetchFeedbackNotifications();
     };
 
+    const handleRealtimeSlide = (payload) => {
+      receiveRealtimeHeroSlideNotification(payload);
+    };
+    const handleSlideSync = () => {
+      fetchHeroSlideNotifications();
+    };
+
     socket.on('feedback_notification', handleRealtimeFeedback);
-    socket.on('feedback_notification_sync', handleNotificationSync);
+    socket.on('feedback_notification_sync', handleFeedbackSync);
+    socket.on('hero_slide_notification', handleRealtimeSlide);
+    socket.on('hero_slide_notification_sync', handleSlideSync);
 
     return () => {
       socket.off('connect', joinRoom);
       socket.off('feedback_notification', handleRealtimeFeedback);
-      socket.off('feedback_notification_sync', handleNotificationSync);
+      socket.off('feedback_notification_sync', handleFeedbackSync);
+      socket.off('hero_slide_notification', handleRealtimeSlide);
+      socket.off('hero_slide_notification_sync', handleSlideSync);
       if (socket.connected) {
         socket.emit('leave_admin_notifications');
       }
     };
-  }, [fetchFeedbackNotifications, receiveRealtimeNotification]);
+  }, [
+    fetchFeedbackNotifications,
+    fetchHeroSlideNotifications,
+    receiveRealtimeNotification,
+    receiveRealtimeHeroSlideNotification,
+  ]);
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
@@ -249,18 +296,21 @@ export default function AdminHeader({
               onClick={() => {
                 const nextOpen = !notifDropdownOpen;
                 setNotifDropdownOpen(nextOpen);
-                if (nextOpen) fetchFeedbackNotifications();
+                if (nextOpen) {
+                  fetchFeedbackNotifications();
+                  fetchHeroSlideNotifications();
+                }
               }}
-              aria-label="Feedback notifications"
+              aria-label="Notifications"
               className={`w-9 h-9 rounded-full flex items-center justify-center border transition-all cursor-pointer relative ${darkMode
                   ? 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
                   : 'bg-stone-50 border-stone-200 text-zinc-700 hover:bg-stone-100'
                 }`}
             >
               <Bell className="w-4 h-4" />
-              {unreadNotificationCount > 0 && (
+              {totalUnreadCount > 0 && (
                 <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-500 text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
-                  {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
+                  {totalUnreadCount > 9 ? '9+' : totalUnreadCount}
                 </span>
               )}
             </button>
@@ -283,19 +333,22 @@ export default function AdminHeader({
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold uppercase tracking-wider">
-                        User Feedback
+                        Notifications
                       </span>
-                      {unreadNotificationCount > 0 && (
+                      {totalUnreadCount > 0 && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-500">
-                          {unreadNotificationCount} unread
+                          {totalUnreadCount} unread
                         </span>
                       )}
                     </div>
 
-                    {unreadNotificationCount > 0 && (
+                    {totalUnreadCount > 0 && (
                       <button
                         type="button"
-                        onClick={markAllNotificationsAsRead}
+                        onClick={() => {
+                          markAllNotificationsAsRead();
+                          markAllHeroSlideNotificationsAsRead();
+                        }}
                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-500 hover:text-blue-400 cursor-pointer"
                       >
                         <CheckCheck className="w-3.5 h-3.5" />
@@ -305,34 +358,42 @@ export default function AdminHeader({
                   </div>
 
                   <div className="max-h-72 overflow-y-auto space-y-2 pr-0.5">
-                    {notificationsLoading && notifications.length === 0 ? (
+                    {notificationsLoading && combinedNotifications.length === 0 ? (
                       <div className="py-8 flex items-center justify-center gap-2 text-xs text-zinc-400">
                         <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
-                        <span>Loading feedback...</span>
+                        <span>Loading notifications...</span>
                       </div>
-                    ) : notifications.length === 0 ? (
+                    ) : combinedNotifications.length === 0 ? (
                       <p className={`py-8 text-center text-xs ${darkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                        No user feedback notifications yet.
+                        No notifications yet.
                       </p>
                     ) : (
-                      notifications.map((item) => {
+                      combinedNotifications.map((item) => {
                         const isUnread = item.status === 'unread';
+                        const isSlide = item._notifType === 'hero-slide';
+
+                        const handleItemClick = async () => {
+                          if (isSlide) {
+                            if (isUnread) await markHeroSlideNotificationAsRead(item._id);
+                            setNotifDropdownOpen(false);
+                            if (onNavigateTab) onNavigateTab('hero-slides');
+                          } else {
+                            if (isUnread) await markNotificationAsRead(item._id);
+                            setNotifDropdownOpen(false);
+                            if (onNavigateTab) onNavigateTab('feedback');
+                          }
+                        };
+
                         return (
                           <div
-                            key={item._id}
-                            onClick={async () => {
-                              if (isUnread) await markNotificationAsRead(item._id);
-                              setNotifDropdownOpen(false);
-                              if (onNavigateTab) onNavigateTab('feedback');
-                            }}
+                            key={`${item._notifType}-${item._id}`}
+                            onClick={handleItemClick}
                             role="button"
                             tabIndex={0}
                             onKeyDown={async (e) => {
                               if (e.key === 'Enter' || e.key === ' ') {
                                 e.preventDefault();
-                                if (isUnread) await markNotificationAsRead(item._id);
-                                setNotifDropdownOpen(false);
-                                if (onNavigateTab) onNavigateTab('feedback');
+                                await handleItemClick();
                               }
                             }}
                             className={`w-full text-left p-2.5 rounded-xl text-xs border transition-colors cursor-pointer ${
@@ -345,70 +406,106 @@ export default function AdminHeader({
                                   : 'bg-stone-50 border-stone-200/60 hover:bg-stone-100/80'
                             }`}
                           >
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                {isUnread && (
-                                  <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
-                                )}
-                                <span className="font-bold truncate">
-                                  {item.fullName?.trim() || item.anonymousUserId || 'User-ANON'}
-                                </span>
-                              </div>
-                              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-400 shrink-0">
-                                <Star className="w-3 h-3 fill-amber-400" />
-                                {item.rating || 5}
-                              </span>
-                            </div>
-                            <p
-                              className={`text-[11px] line-clamp-2 ${
-                                darkMode ? 'text-zinc-300' : 'text-zinc-600'
-                              }`}
-                            >
-                              {item.message || 'Rated their photobooth experience.'}
-                            </p>
-                            <div className="flex items-center justify-between gap-2 mt-1.5">
-                              <span className="text-[10px] text-zinc-400">
-                                {formatDate(item.createdAt)}
-                              </span>
-                              <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  title={isUnread ? 'Mark as read' : 'Mark as unread'}
-                                  aria-label={isUnread ? 'Mark as read' : 'Mark as unread'}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    updateFeedbackStatus(item._id, {
-                                      status: isUnread ? 'read' : 'unread',
-                                    });
-                                  }}
-                                  className={`p-1 rounded-lg transition-colors cursor-pointer ${
-                                    darkMode
-                                      ? 'text-zinc-400 hover:text-sky-400 hover:bg-zinc-800'
-                                      : 'text-zinc-500 hover:text-blue-600 hover:bg-stone-200/70'
-                                  }`}
-                                >
-                                  {isUnread ? (
-                                    <MailOpen className="w-3.5 h-3.5" />
+                            <div className="flex items-start gap-2.5">
+                              {isSlide && item.imageUrl && (
+                                <img
+                                  src={item.imageUrl}
+                                  alt=""
+                                  className="w-9 h-12 rounded-lg object-cover shrink-0 border border-black/10"
+                                />
+                              )}
+
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    {isUnread && (
+                                      <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+                                    )}
+                                    <span className="font-bold truncate">
+                                      {isSlide
+                                        ? item.authorName || 'Anonymous'
+                                        : item.fullName?.trim() || item.anonymousUserId || 'User-ANON'}
+                                    </span>
+                                  </div>
+
+                                  {isSlide ? (
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/15 text-sky-500 shrink-0">
+                                      <Images className="w-3 h-3" />
+                                      Cloud Strip
+                                    </span>
                                   ) : (
-                                    <Mail className="w-3.5 h-3.5" />
+                                    <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-400 shrink-0">
+                                      <Star className="w-3 h-3 fill-amber-400" />
+                                      {item.rating || 5}
+                                    </span>
                                   )}
-                                </button>
-                                <button
-                                  type="button"
-                                  title="Remove notification"
-                                  aria-label="Remove notification"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    dismissNotification(item._id);
-                                  }}
-                                  className={`p-1 rounded-lg transition-colors cursor-pointer ${
-                                    darkMode
-                                      ? 'text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10'
-                                      : 'text-zinc-500 hover:text-rose-600 hover:bg-rose-50'
+                                </div>
+
+                                <p
+                                  className={`text-[11px] line-clamp-2 ${
+                                    darkMode ? 'text-zinc-300' : 'text-zinc-600'
                                   }`}
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                                  {isSlide
+                                    ? `Saved "${item.title || 'Community Shot'}" to cloud gallery`
+                                    : item.message || 'Rated their photobooth experience.'}
+                                </p>
+
+                                <div className="flex items-center justify-between gap-2 mt-1.5">
+                                  <span className="text-[10px] text-zinc-400">
+                                    {formatDate(item.createdAt)}
+                                  </span>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      title={isUnread ? 'Mark as read' : 'Mark as unread'}
+                                      aria-label={isUnread ? 'Mark as read' : 'Mark as unread'}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (isSlide) {
+                                          updateHeroSlideNotificationStatus(item._id, {
+                                            status: isUnread ? 'read' : 'unread',
+                                          });
+                                        } else {
+                                          updateFeedbackStatus(item._id, {
+                                            status: isUnread ? 'read' : 'unread',
+                                          });
+                                        }
+                                      }}
+                                      className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                                        darkMode
+                                          ? 'text-zinc-400 hover:text-sky-400 hover:bg-zinc-800'
+                                          : 'text-zinc-500 hover:text-blue-600 hover:bg-stone-200/70'
+                                      }`}
+                                    >
+                                      {isUnread ? (
+                                        <MailOpen className="w-3.5 h-3.5" />
+                                      ) : (
+                                        <Mail className="w-3.5 h-3.5" />
+                                      )}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      title="Remove notification"
+                                      aria-label="Remove notification"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (isSlide) {
+                                          dismissHeroSlideNotification(item._id);
+                                        } else {
+                                          dismissNotification(item._id);
+                                        }
+                                      }}
+                                      className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                                        darkMode
+                                          ? 'text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10'
+                                          : 'text-zinc-500 hover:text-rose-600 hover:bg-rose-50'
+                                      }`}
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -417,20 +514,36 @@ export default function AdminHeader({
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNotifDropdownOpen(false);
-                      if (onNavigateTab) onNavigateTab('feedback');
-                    }}
-                    className={`mt-2.5 w-full py-2 rounded-xl text-xs font-bold text-center transition-colors cursor-pointer ${
-                      darkMode
-                        ? 'bg-zinc-900 hover:bg-zinc-800 text-sky-400'
-                        : 'bg-stone-100 hover:bg-stone-200/80 text-blue-600'
-                    }`}
-                  >
-                    View all feedback
-                  </button>
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotifDropdownOpen(false);
+                        if (onNavigateTab) onNavigateTab('hero-slides');
+                      }}
+                      className={`py-2 rounded-xl text-xs font-bold text-center transition-colors cursor-pointer ${
+                        darkMode
+                          ? 'bg-zinc-900 hover:bg-zinc-800 text-sky-400'
+                          : 'bg-stone-100 hover:bg-stone-200/80 text-blue-600'
+                      }`}
+                    >
+                      Hero Gallery
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotifDropdownOpen(false);
+                        if (onNavigateTab) onNavigateTab('feedback');
+                      }}
+                      className={`py-2 rounded-xl text-xs font-bold text-center transition-colors cursor-pointer ${
+                        darkMode
+                          ? 'bg-zinc-900 hover:bg-zinc-800 text-sky-400'
+                          : 'bg-stone-100 hover:bg-stone-200/80 text-blue-600'
+                      }`}
+                    >
+                      All Feedback
+                    </button>
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>

@@ -7,14 +7,17 @@ import {
   BarChart3,
   Megaphone,
   MessageSquare,
+  Images,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useFeedbackStore } from '../../stores/useFeedbackStore';
+import { useHeroSlideStore } from '../../stores/useHeroSlideStore';
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: LayoutGrid },
   { id: 'analytics', label: 'Users Analytics', icon: BarChart3 },
   { id: 'announcements', label: 'Announcements', icon: Megaphone },
+  { id: 'hero-slides', label: 'Hero Gallery', icon: Images },
   { id: 'feedback', label: 'Feedback', icon: MessageSquare },
 ];
 
@@ -27,12 +30,18 @@ export default function AdminSidebar({
 }) {
   const [isHovered, setIsHovered] = useState(false);
   const isCollapsed = !isHovered;
-  const unreadNotificationCount = useFeedbackStore((s) => s.unreadNotificationCount);
+  const unreadFeedbackCount = useFeedbackStore((s) => s.unreadNotificationCount);
+  const unreadHeroSlideCount = useHeroSlideStore((s) => s.unreadNotificationCount);
 
   const renderNavButton = (item, collapsed) => {
     const Icon = item.icon;
     const isActive = activeNav === item.id;
-    const badgeCount = item.id === 'feedback' ? unreadNotificationCount : 0;
+    const badgeCount =
+      item.id === 'feedback'
+        ? unreadFeedbackCount
+        : item.id === 'hero-slides'
+        ? unreadHeroSlideCount
+        : 0;
 
     if (collapsed) {
       return (

@@ -1,6 +1,8 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Home, Sun, Moon, LayoutGrid, Users } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ChevronLeft, Sun, Moon, LayoutGrid, Users } from 'lucide-react';
 import CameraView from '../components/CameraView';
 import PhotoStripEditor from '../components/PhotoStripEditor';
 import { usePhotoboothStore } from '../stores/usePhotoboothStore';
@@ -21,6 +23,77 @@ export default function BoothPage() {
 
   const [isDuoModalOpen, setIsDuoModalOpen] = useState(false);
   const [duoBadge, setDuoBadge] = useState({ status: 'idle', roomCode: '' });
+  const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const lastScrollY = useRef(0);
+  const themeBtnRef = useRef(null);
+
+  useEffect(() => {
+    if (currentStep !== 'camera') {
+      setHidden(false);
+      return;
+    }
+    lastScrollY.current = window.scrollY;
+
+    const handleScroll = () => {
+      const currentY = window.scrollY;
+      setScrolled(currentY > 12);
+
+      if (currentY < 20) {
+        setHidden(false);
+      } else if (currentY > lastScrollY.current && currentY > 64) {
+        setHidden(true);
+      } else if (currentY < lastScrollY.current) {
+        setHidden(false);
+      }
+
+      lastScrollY.current = currentY;
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [currentStep]);
+
+  const handleThemeToggle = () => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!document.startViewTransition || prefersReducedMotion) {
+      toggleDarkMode();
+      return;
+    }
+
+    const rect = themeBtnRef.current?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 36;
+    const y = rect ? rect.top + rect.height / 2 : 32;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    const transition = document.startViewTransition(() => {
+      flushSync(() => {
+        toggleDarkMode();
+      });
+    });
+
+    transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`
+          ]
+        },
+        {
+          duration: 550,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          pseudoElement: '::view-transition-new(root)'
+        }
+      );
+    });
+  };
 
   const handleCloseDuoModal = useCallback(() => {
     setIsDuoModalOpen(false);
@@ -49,33 +122,43 @@ export default function BoothPage() {
           }`}
         />
       </div>
-      {/* Top Sticky Header for Camera Step Only */}
+      {/* Top Fixed Scroll-Aware Header for Camera Step Only */}
       {currentStep === 'camera' && (
-        <header
-          className="sticky top-0 z-50 w-full"
+        <motion.header
+          initial={false}
+          animate={{ y: hidden ? '-100%' : '0%' }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className={`fixed top-0 left-0 right-0 z-50 w-full transition-colors duration-300 select-none ${
+            scrolled
+              ? darkMode
+                ? 'bg-[#090a0f]/80 backdrop-blur-xl border-b border-zinc-800/80 shadow-[0_8px_30px_rgba(0,0,0,0.45)]'
+                : 'bg-white/85 backdrop-blur-xl border-b border-zinc-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.06)]'
+              : 'bg-transparent border-b border-transparent'
+          }`}
         >
-          <div className="w-full max-w-7xl mx-auto px-2 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between text-xs gap-1 sm:gap-2">
-            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-              {/* Back to Home */}
-              <button
-                type="button"
-                onClick={() => navigate('/')}
-                title="Return to Home"
-                className={`p-1.5 sm:px-3 sm:py-1.5 rounded-full font-bold transition-all flex items-center gap-1.5 cursor-pointer border shrink-0 ${
-                  darkMode
-                    ? 'bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 border-zinc-800'
-                    : 'bg-white hover:bg-zinc-100 text-zinc-700 border-zinc-200 shadow-xs'
-                }`}
-              >
-                <Home className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Home</span>
-              </button>
+          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between text-xs gap-2">
+            {/* Left: Minimal Chevron + Home icon-text link */}
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              title="Return to Home"
+              className={`inline-flex items-center gap-1 text-sm font-semibold transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-md py-1 pr-1 ${
+                darkMode
+                  ? 'text-zinc-300 hover:text-white'
+                  : 'text-zinc-700 hover:text-zinc-950'
+              }`}
+            >
+              <ChevronLeft className="w-4 h-4 stroke-[2.25]" />
+              <span>Home</span>
+            </button>
 
+            {/* Right: Layout, Duo & Theme Toggle */}
+            <div className="flex items-center gap-2 shrink-0">
               {/* Change Frame Layout */}
               <button
                 type="button"
                 onClick={() => navigate('/choose-layout')}
-                className={`px-2.5 py-1.5 rounded-full font-bold transition-all flex items-center gap-1.5 cursor-pointer border shrink-0 ${
+                className={`px-3 py-1.5 rounded-full font-bold transition-all flex items-center gap-1.5 cursor-pointer border shrink-0 ${
                   darkMode
                     ? 'bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 hover:text-sky-400 border-zinc-800'
                     : 'bg-white hover:bg-zinc-100 text-zinc-700 hover:text-blue-600 border-zinc-200 shadow-xs'
@@ -84,10 +167,7 @@ export default function BoothPage() {
                 <LayoutGrid className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                 <span className="text-[11px] sm:text-xs">Layout</span>
               </button>
-            </div>
 
-            {/* Right: Duo Connect Button alongside Theme Toggle */}
-            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsDuoModalOpen(true)}
@@ -116,10 +196,12 @@ export default function BoothPage() {
               </button>
 
               <button
+                ref={themeBtnRef}
                 type="button"
-                onClick={toggleDarkMode}
+                onClick={handleThemeToggle}
                 title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-all cursor-pointer border ${
+                aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                className={`w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer border ${
                   darkMode
                     ? 'bg-zinc-800 hover:bg-zinc-700 text-sky-400 border-zinc-700'
                     : 'bg-white hover:bg-zinc-100 text-zinc-700 border-zinc-200 shadow-xs'
@@ -129,13 +211,13 @@ export default function BoothPage() {
               </button>
             </div>
           </div>
-        </header>
+        </motion.header>
       )}
 
       {/* Main Flow: CameraView OR single-page PhotoStripEditor */}
       <main
         className={`flex-1 flex flex-col items-center w-full overflow-x-hidden relative z-10 ${
-          currentStep === 'camera' ? 'py-4 sm:py-6' : 'lg:h-screen lg:overflow-hidden'
+          currentStep === 'camera' ? 'pt-16 pb-4 sm:pb-6' : 'lg:h-screen lg:overflow-hidden'
         }`}
       >
         {!isDraftHydrated ? (

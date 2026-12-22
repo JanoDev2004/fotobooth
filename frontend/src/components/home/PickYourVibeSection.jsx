@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { DEFAULT_CUSTOM_FRAMES, useFrameStore } from '../../stores/useFrameStore';
 import { usePhotoboothStore } from '../../stores/usePhotoboothStore';
@@ -32,6 +32,7 @@ const SAMPLE_SHOTS = [
 export default function PickYourVibeSection({ onStart }) {
   const { darkMode } = usePhotoboothStore();
   const { publishedFrames, fetchPublishedFrames } = useFrameStore();
+  const scrollerRef = useRef(null);
 
   useEffect(() => {
     fetchPublishedFrames();
@@ -59,6 +60,18 @@ export default function PickYourVibeSection({ onStart }) {
     );
     return [...leftPad, ...featuredTemplates, ...rightPad];
   }, [featuredTemplates]);
+
+  // Center the horizontal strip row on the middle card on mobile screens
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const raf = requestAnimationFrame(() => {
+      if (el.scrollWidth > el.clientWidth) {
+        el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [displayTemplates.length]);
 
   return (
     <section id="pick-your-vibe" className="w-full overflow-hidden">
@@ -101,6 +114,7 @@ export default function PickYourVibeSection({ onStart }) {
         />
 
         <div
+          ref={scrollerRef}
           className="w-full overflow-x-auto md:overflow-visible touch-pan-x no-scrollbar py-8"
           style={{ perspective: '1100px' }}
         >

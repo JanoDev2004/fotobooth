@@ -29,7 +29,7 @@ export default function AnnouncementsPage() {
   }, [announcements, selectedTag]);
 
   return (
-    <div className="min-h-screen pt-12 pb-16 px-4 relative overflow-x-clip">
+    <div className="min-h-screen pt-20 pb-16 px-4 relative overflow-x-clip">
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <div
           className={`absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[780px] h-[520px] rounded-full blur-[160px] ${
@@ -48,24 +48,26 @@ export default function AnnouncementsPage() {
           </p>
         </div>
 
-        {/* Tag Filter Pills */}
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {TAG_FILTERS.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => setSelectedTag(tag)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border ${
-                selectedTag === tag
-                  ? 'bg-gradient-to-r from-sky-400 to-blue-600 text-white border-blue-500 shadow-sm'
-                  : darkMode
-                  ? 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700'
-                  : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
-              }`}
-            >
-              {tag}
-            </button>
-          ))}
+        {/* Tag Filter Pills (swipable single row on mobile, centered wrap on desktop) */}
+        <div className="w-full overflow-x-auto touch-pan-x overscroll-x-contain no-scrollbar">
+          <div className="flex items-center justify-start md:justify-center flex-nowrap md:flex-wrap gap-2 w-max md:w-full mx-auto px-1 pb-1">
+            {TAG_FILTERS.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => setSelectedTag(tag)}
+                className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border ${
+                  selectedTag === tag
+                    ? 'bg-gradient-to-r from-sky-400 to-blue-600 text-white border-blue-500 shadow-sm'
+                    : darkMode
+                    ? 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700'
+                    : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
+                }`}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Announcements List */}
@@ -90,8 +92,8 @@ export default function AnnouncementsPage() {
                   post.pinned ? 'md:col-span-2 md:flex-row' : ''
                 } ${
                   darkMode
-                    ? 'bg-[#121318]/90 border-zinc-800 hover:border-blue-500/50 shadow-lg'
-                    : 'bg-white border-zinc-200 hover:border-blue-400 shadow-md'
+                    ? 'bg-[#121318]/90 border-zinc-800 hover:border-zinc-700 shadow-lg'
+                    : 'bg-white border-zinc-200 hover:border-zinc-300 shadow-md'
                 }`}
               >
                 {post.imageUrl && (

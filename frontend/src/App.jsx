@@ -156,6 +156,14 @@ export default function App() {
             }
           />
           <Route
+            path="/admin/dashboard/hero-gallery"
+            element={
+              <ProtectedRoute>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/admin/dashboard/feedback"
             element={
               <ProtectedRoute>

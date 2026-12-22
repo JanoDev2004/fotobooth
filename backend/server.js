@@ -17,6 +17,7 @@ import authRoutes from './src/routes/auth.route.js';
 import feedbackRoutes from './src/routes/feedback.route.js';
 import announcementRoutes from './src/routes/announcement.route.js';
 import analyticsRoutes from './src/routes/analytics.route.js';
+import heroSlideRoutes from './src/routes/heroSlide.route.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -98,6 +99,7 @@ app.use('/api/photos', photoRoutes);
 app.use('/api/feedback', feedbackRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/hero-slides', heroSlideRoutes);
 
 // Serve built frontend (single-service fullstack deployment on Render)
 const frontendDistPath = path.resolve(__dirname, '../frontend/dist');
