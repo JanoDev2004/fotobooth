@@ -7,6 +7,7 @@ import ChooseLayoutPage from './pages/ChooseLayoutPage';
 import BoothPage from './pages/BoothPage';
 import AnnouncementsPage from './pages/AnnouncementsPage';
 import RecommendationsPage from './pages/RecommendationsPage';
+import ContactPage from './pages/ContactPage';
 import PrivacyPage from './pages/PrivacyPage';
 import TermsPage from './pages/TermsPage';
 import AdminSignup from './pages/AdminSignup';
@@ -118,6 +119,8 @@ export default function App() {
           <Route path="/announcements" element={<AnnouncementsPage />} />
           <Route path="/recommendations" element={<RecommendationsPage />} />
           <Route path="/feedback" element={<Navigate to="/recommendations" replace />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/contacts" element={<Navigate to="/contact" replace />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
 

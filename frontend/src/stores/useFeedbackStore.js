@@ -178,8 +178,15 @@ export const useFeedbackStore = create((set, get) => {
       }
     },
 
-    submitFeedback: async ({ rating = 5, message = '', downloadType = 'with-background', turnstileToken = '' }) => {
+    submitFeedback: async ({
+      rating = 5,
+      fullName = '',
+      message = '',
+      downloadType = 'with-background',
+      turnstileToken = '',
+    }) => {
       const cleanRating = Math.min(5, Math.max(1, Math.round(Number(rating) || 5)));
+      const cleanFullName = typeof fullName === 'string' ? fullName.trim().slice(0, 80) : '';
       const cleanMessage = typeof message === 'string' ? message.trim() : '';
       const tempId = `fb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const fallbackAnonId = generateRandomAnonymousId();
@@ -187,6 +194,7 @@ export const useFeedbackStore = create((set, get) => {
       const optimistic = {
         _id: tempId,
         anonymousUserId: fallbackAnonId,
+        fullName: cleanFullName,
         rating: cleanRating,
         message: cleanMessage,
         downloadType,
@@ -202,6 +210,7 @@ export const useFeedbackStore = create((set, get) => {
       try {
         const res = await axiosInstance.post('/feedback', {
           rating: cleanRating,
+          fullName: cleanFullName,
           message: cleanMessage,
           downloadType,
           turnstileToken,

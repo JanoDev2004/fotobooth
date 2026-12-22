@@ -39,11 +39,7 @@ export default function AnnouncementsPage() {
       </div>
 
       <div className="max-w-5xl mx-auto relative z-10 space-y-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2.5">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-widest bg-blue-500/12 text-blue-500">
-            <Megaphone className="w-3.5 h-3.5" />
-            <span>Studio News & Drops</span>
-          </span>
+        <div className="text-center max-w-2xl mx-auto space-y-2.5 mt-8">
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
             Announcements
           </h1>

@@ -162,9 +162,9 @@ export default function Navbar({ onScrollToSection, onStart }) {
     },
     {
       label: 'Contacts',
-      type: 'section',
-      target: 'contacts',
-      isActive: false
+      type: 'route',
+      to: '/contact',
+      isActive: location.pathname === '/contact' || location.pathname === '/contacts'
     }
   ];
 

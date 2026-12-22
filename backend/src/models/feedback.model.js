@@ -13,6 +13,12 @@ const feedbackSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
+    fullName: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: '',
+    },
     rating: {
       type: Number,
       required: true,

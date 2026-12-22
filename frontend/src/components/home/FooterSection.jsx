@@ -38,6 +38,9 @@ export default function FooterSection() {
           <Link to="/recommendations" className="hover:text-blue-500 font-semibold transition-colors">
             Feedback
           </Link>
+          <Link to="/contact" className="hover:text-blue-500 font-semibold transition-colors">
+            Contact
+          </Link>
           <Link to="/privacy" className="hover:text-blue-500 font-semibold transition-colors">
             Privacy Policy
           </Link>

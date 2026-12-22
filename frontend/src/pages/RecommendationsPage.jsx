@@ -66,6 +66,7 @@ export default function RecommendationsPage() {
 
   const [rating, setRating] = useState(5);
   const [hoveredRating, setHoveredRating] = useState(0);
+  const [fullName, setFullName] = useState('');
   const [message, setMessage] = useState('');
   const [lastSubmittedId, setLastSubmittedId] = useState('');
   const [pendingSubmit, setPendingSubmit] = useState(false);
@@ -74,14 +75,20 @@ export default function RecommendationsPage() {
   const executeSubmit = async (token = '') => {
     const saved = await submitFeedback({
       rating,
+      fullName,
       message,
       downloadType: 'website',
       turnstileToken: token,
     });
 
-    toast.success(`Submitted anonymously as ${saved?.anonymousUserId || 'User'}!`);
-    setLastSubmittedId(saved?.anonymousUserId || '');
+    toast.success(
+      saved?.fullName
+        ? `Submitted as ${saved.fullName}!`
+        : `Submitted anonymously as ${saved?.anonymousUserId || 'User'}!`
+    );
+    setLastSubmittedId(saved?.fullName || saved?.anonymousUserId || '');
     setRating(5);
+    setFullName('');
     setMessage('');
     setPendingSubmit(false);
     setTurnstileResetKey((prev) => prev + 1);
@@ -203,6 +210,30 @@ export default function RecommendationsPage() {
 
             <div className="space-y-2">
               <label
+                htmlFor="feedback-full-name"
+                className={`text-[11px] font-bold uppercase tracking-wider block ${
+                  darkMode ? 'text-zinc-400' : 'text-zinc-500'
+                }`}
+              >
+                Full Name (Optional)
+              </label>
+              <input
+                id="feedback-full-name"
+                type="text"
+                maxLength={80}
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Your name (leave blank to stay anonymous)"
+                className={`w-full px-4 py-2.5 rounded-2xl border text-sm outline-none transition-colors ${
+                  darkMode
+                    ? 'bg-zinc-950/70 border-zinc-800 focus:border-zinc-500 text-zinc-100 placeholder-zinc-500'
+                    : 'bg-zinc-50/70 border-zinc-200 focus:border-zinc-400 text-zinc-900 placeholder-zinc-400'
+                }`}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label
                 className={`text-[11px] font-bold uppercase tracking-wider block ${
                   darkMode ? 'text-zinc-400' : 'text-zinc-500'
                 }`}
@@ -313,13 +344,15 @@ export default function RecommendationsPage() {
                         />
                       </div>
 
-                      {/* Google-style "U" avatar + User ID + Date */}
+                      {/* Google-style avatar + Name/User ID + Date */}
                       <div className="flex items-center gap-3 mt-5 pl-3">
                         <div
                           className={`w-10 h-10 rounded-full ${avatarBg} text-white font-semibold text-base flex items-center justify-center shrink-0 shadow-sm select-none`}
                           aria-hidden="true"
                         >
-                          U
+                          {item.fullName?.trim()
+                            ? item.fullName.trim().charAt(0).toUpperCase()
+                            : 'U'}
                         </div>
                         <div className="min-w-0">
                           <div
@@ -327,7 +360,7 @@ export default function RecommendationsPage() {
                               darkMode ? 'text-zinc-100' : 'text-zinc-900'
                             }`}
                           >
-                            {item.anonymousUserId || 'User-ANON'}
+                            {item.fullName?.trim() || item.anonymousUserId || 'User-ANON'}
                           </div>
                           <div className={`text-[11px] ${darkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>
                             {formatDate(item.createdAt)}

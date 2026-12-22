@@ -18,6 +18,7 @@ export default function PostDownloadFeedbackModal({
   const { submitFeedback } = useFeedbackStore();
   const [rating, setRating] = useState(5);
   const [hoveredRating, setHoveredRating] = useState(0);
+  const [fullName, setFullName] = useState('');
   const [message, setMessage] = useState('');
   const [pendingSubmit, setPendingSubmit] = useState(false);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
@@ -25,12 +26,18 @@ export default function PostDownloadFeedbackModal({
   const executeSubmit = async (token = '') => {
     const saved = await submitFeedback({
       rating,
+      fullName,
       message,
       downloadType,
       turnstileToken: token,
     });
-    toast.success(`Thanks! Submitted anonymously as ${saved?.anonymousUserId || 'User'}`);
+    toast.success(
+      saved?.fullName
+        ? `Thanks, ${saved.fullName}! Feedback submitted.`
+        : `Thanks! Submitted anonymously as ${saved?.anonymousUserId || 'User'}`
+    );
     setRating(5);
+    setFullName('');
     setMessage('');
     setPendingSubmit(false);
     setTurnstileResetKey((prev) => prev + 1);
@@ -123,6 +130,29 @@ export default function PostDownloadFeedbackModal({
                 })}
               </div>
               <span className="text-xs font-bold text-blue-500">{rating} out of 5 stars</span>
+            </div>
+
+            {/* Optional Full Name Input */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="modal-feedback-full-name"
+                className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block"
+              >
+                Full Name (Optional)
+              </label>
+              <input
+                id="modal-feedback-full-name"
+                type="text"
+                maxLength={80}
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Your name (leave blank to stay anonymous)"
+                className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs outline-none transition-colors ${
+                  darkMode
+                    ? 'bg-zinc-900 border-zinc-800 focus:border-blue-500 text-zinc-100'
+                    : 'bg-zinc-50 border-zinc-200 focus:border-blue-500 text-zinc-900'
+                }`}
+              />
             </div>
 
             {/* Message Input */}

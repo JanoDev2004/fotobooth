@@ -33,6 +33,7 @@ function generateAnonymousUserId() {
 export async function createFeedback(req, res, next) {
   try {
     const rawRating = Number(req.body?.rating);
+    const fullName = typeof req.body?.fullName === 'string' ? req.body.fullName.trim().slice(0, 80) : '';
     const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
     const downloadType = VALID_DOWNLOAD_TYPES.includes(req.body?.downloadType)
       ? req.body.downloadType
@@ -50,6 +51,7 @@ export async function createFeedback(req, res, next) {
 
     const created = await Feedback.create({
       anonymousUserId,
+      fullName,
       rating: Math.round(rawRating),
       message: message.slice(0, 1500),
       downloadType,
@@ -105,6 +107,7 @@ export async function getAllFeedback(req, res, next) {
       const escaped = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.$or = [
         { anonymousUserId: { $regex: escaped, $options: 'i' } },
+        { fullName: { $regex: escaped, $options: 'i' } },
         { message: { $regex: escaped, $options: 'i' } },
       ];
     }

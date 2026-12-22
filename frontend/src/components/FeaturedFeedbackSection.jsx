@@ -78,13 +78,15 @@ function SpeechBubbleCard({ item, darkMode }) {
         />
       </div>
 
-      {/* Author row below tail: Google-style "U" avatar + User ID + Date */}
+      {/* Author row below tail: avatar + Name/User ID + Date */}
       <div className="flex items-center gap-3 mt-5 pl-3">
         <div
           className={`w-10 h-10 rounded-full ${avatarBg} text-white font-semibold text-base flex items-center justify-center shrink-0 shadow-sm select-none`}
           aria-hidden="true"
         >
-          U
+          {item.fullName?.trim()
+            ? item.fullName.trim().charAt(0).toUpperCase()
+            : 'U'}
         </div>
         <div className="min-w-0">
           <div
@@ -92,7 +94,7 @@ function SpeechBubbleCard({ item, darkMode }) {
               darkMode ? 'text-zinc-100' : 'text-zinc-900'
             }`}
           >
-            {item.anonymousUserId || 'User-ANON'}
+            {item.fullName?.trim() || item.anonymousUserId || 'User-ANON'}
           </div>
           <div className={`text-[11px] ${darkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>
             {formatDate(item.createdAt)}

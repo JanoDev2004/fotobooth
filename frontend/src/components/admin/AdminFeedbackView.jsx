@@ -53,6 +53,7 @@ export default function AdminFeedbackView({ darkMode }) {
         const q = query.trim().toLowerCase();
         return (
           item.anonymousUserId?.toLowerCase().includes(q) ||
+          item.fullName?.toLowerCase().includes(q) ||
           item.message?.toLowerCase().includes(q)
         );
       }
@@ -184,9 +185,16 @@ export default function AdminFeedbackView({ darkMode }) {
                 {filtered.map((item) => (
                   <tr key={item._id} className={darkMode ? 'hover:bg-zinc-900/40' : 'hover:bg-zinc-50/70'}>
                     <td className="py-3.5 pr-4 whitespace-nowrap">
-                      <span className="px-2.5 py-1 rounded-lg font-mono font-bold text-[11px] bg-blue-500/12 text-blue-500">
-                        {item.anonymousUserId || 'User-ANON'}
-                      </span>
+                      <div className="flex flex-col gap-0.5">
+                        {item.fullName?.trim() && (
+                          <span className="text-xs font-bold">
+                            {item.fullName}
+                          </span>
+                        )}
+                        <span className="px-2.5 py-1 rounded-lg font-mono font-bold text-[11px] bg-blue-500/12 text-blue-500 w-fit">
+                          {item.anonymousUserId || 'User-ANON'}
+                        </span>
+                      </div>
                     </td>
 
                     <td className="py-3.5 px-3 whitespace-nowrap">

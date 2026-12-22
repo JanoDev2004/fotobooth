@@ -351,7 +351,7 @@ export default function AdminHeader({
                                   <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
                                 )}
                                 <span className="font-bold truncate">
-                                  {item.anonymousUserId || 'User-ANON'}
+                                  {item.fullName?.trim() || item.anonymousUserId || 'User-ANON'}
                                 </span>
                               </div>
                               <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-400 shrink-0">
