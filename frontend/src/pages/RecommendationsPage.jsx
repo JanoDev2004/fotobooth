@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Star, Send, CheckCircle2, Sparkles, MessageSquare } from 'lucide-react';
+import { Star, Send, CheckCircle2, Sparkles, MessageSquare, ImagePlus, FileText, X, Lightbulb } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePhotoboothStore } from '../stores/usePhotoboothStore';
 import { useFeedbackStore } from '../stores/useFeedbackStore';
@@ -64,32 +64,84 @@ export default function RecommendationsPage() {
     fetchFeaturedFeedback();
   }, [fetchFeaturedFeedback]);
 
+  const [activeTab, setActiveTab] = useState('rate'); // 'rate' | 'recommend'
   const [rating, setRating] = useState(5);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [fullName, setFullName] = useState('');
   const [message, setMessage] = useState('');
+  const [attachmentFile, setAttachmentFile] = useState(null);
+  const [attachmentPreviewUrl, setAttachmentPreviewUrl] = useState('');
   const [lastSubmittedId, setLastSubmittedId] = useState('');
   const [pendingSubmit, setPendingSubmit] = useState(false);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const fileInputRef = useRef(null);
+
+  const handleAttachmentChange = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const allowed = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'image/avif',
+      'image/svg+xml',
+      'application/pdf',
+    ];
+    if (!allowed.includes(file.type)) {
+      toast.error('Please upload an image (JPG, PNG, WebP, GIF, SVG) or PDF file.');
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error('File size must be under 15 MB.');
+      return;
+    }
+
+    setAttachmentFile(file);
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        if (typeof ev.target?.result === 'string') {
+          setAttachmentPreviewUrl(ev.target.result);
+        }
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setAttachmentPreviewUrl('');
+    }
+  };
+
+  const clearAttachment = () => {
+    setAttachmentFile(null);
+    setAttachmentPreviewUrl('');
+  };
 
   const executeSubmit = async (token = '') => {
+    const isRecommend = activeTab === 'recommend';
     const saved = await submitFeedback({
-      rating,
+      rating: isRecommend ? 5 : rating,
       fullName,
       message,
-      downloadType: 'website',
+      downloadType: isRecommend ? 'recommendation' : 'website',
       turnstileToken: token,
+      attachmentFile: isRecommend ? attachmentFile : null,
+      attachmentPreviewUrl: isRecommend ? attachmentPreviewUrl : '',
     });
 
     toast.success(
-      saved?.fullName
-        ? `Submitted as ${saved.fullName}!`
-        : `Submitted anonymously as ${saved?.anonymousUserId || 'User'}!`
+      isRecommend
+        ? 'Recommendation sent to admin!'
+        : saved?.fullName
+          ? `Submitted as ${saved.fullName}!`
+          : `Submitted anonymously as ${saved?.anonymousUserId || 'User'}!`
     );
     setLastSubmittedId(saved?.fullName || saved?.anonymousUserId || '');
     setRating(5);
     setFullName('');
     setMessage('');
+    clearAttachment();
     setPendingSubmit(false);
     setTurnstileResetKey((prev) => prev + 1);
   };
@@ -163,50 +215,88 @@ export default function RecommendationsPage() {
           >
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-lg font-extrabold tracking-tight">Leave Feedback</h2>
+                <h2 className="text-lg font-extrabold tracking-tight">
+                  {activeTab === 'rate' ? 'Rate Web App' : 'Recommend Idea'}
+                </h2>
                 <p className={`text-xs mt-0.5 ${darkMode ? 'text-zinc-400' : 'text-zinc-500'}`}>
-                  No name or email required.
+                  {activeTab === 'rate'
+                    ? 'No name or email required.'
+                    : 'Suggest a photostrip, frame, or feature with an optional image/file.'}
                 </p>
               </div>
-              {lastSubmittedId && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded-full">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  {lastSubmittedId}
-                </span>
-              )}
             </div>
 
-            <div className="space-y-2">
-              <label
-                className={`text-[11px] font-bold uppercase tracking-wider block ${
-                  darkMode ? 'text-zinc-400' : 'text-zinc-500'
+            {/* Mode Switcher Tabs: Rate Web App vs Recommend Idea */}
+            <div
+              className={`grid grid-cols-2 gap-1.5 p-1 rounded-2xl border ${
+                darkMode
+                  ? 'bg-zinc-950/70 border-zinc-800'
+                  : 'bg-zinc-100/80 border-zinc-200/80'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setActiveTab('rate')}
+                className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  activeTab === 'rate'
+                    ? 'bg-gradient-to-r from-sky-400 to-blue-600 text-white shadow-sm'
+                    : darkMode
+                      ? 'text-zinc-400 hover:text-zinc-200'
+                      : 'text-zinc-600 hover:text-zinc-900'
                 }`}
               >
-                Star Rating ({rating}/5)
-              </label>
-              <div className="flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5].map((star) => {
-                  const active = star <= (hoveredRating || rating);
-                  return (
-                    <button
-                      key={star}
-                      type="button"
-                      onMouseEnter={() => setHoveredRating(star)}
-                      onMouseLeave={() => setHoveredRating(0)}
-                      onClick={() => setRating(star)}
-                      aria-label={`Rate ${star} stars`}
-                      className="p-1 cursor-pointer transition-transform hover:scale-110 active:scale-95"
-                    >
-                      <GradientStar
-                        className="w-7 h-7 transition-transform"
-                        active={active}
-                        darkMode={darkMode}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
+                <Star className="w-3.5 h-3.5" />
+                <span>Rate Web App</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('recommend')}
+                className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  activeTab === 'recommend'
+                    ? 'bg-gradient-to-r from-sky-400 to-blue-600 text-white shadow-sm'
+                    : darkMode
+                      ? 'text-zinc-400 hover:text-zinc-200'
+                      : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                <Lightbulb className="w-3.5 h-3.5" />
+                <span>Recommend Idea</span>
+              </button>
             </div>
+
+            {activeTab === 'rate' && (
+              <div className="space-y-2">
+                <label
+                  className={`text-[11px] font-bold uppercase tracking-wider block ${
+                    darkMode ? 'text-zinc-400' : 'text-zinc-500'
+                  }`}
+                >
+                  Star Rating ({rating}/5)
+                </label>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const active = star <= (hoveredRating || rating);
+                    return (
+                      <button
+                        key={star}
+                        type="button"
+                        onMouseEnter={() => setHoveredRating(star)}
+                        onMouseLeave={() => setHoveredRating(0)}
+                        onClick={() => setRating(star)}
+                        aria-label={`Rate ${star} stars`}
+                        className="p-1 cursor-pointer transition-transform hover:scale-110 active:scale-95"
+                      >
+                        <GradientStar
+                          className="w-7 h-7 transition-transform"
+                          active={active}
+                          darkMode={darkMode}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               <label
@@ -238,14 +328,18 @@ export default function RecommendationsPage() {
                   darkMode ? 'text-zinc-400' : 'text-zinc-500'
                 }`}
               >
-                Your Message *
+                {activeTab === 'rate' ? 'Your Message *' : 'Description *'}
               </label>
               <textarea
                 required
                 rows={4}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Share a suggestion or let us know how your photobooth experience was..."
+                placeholder={
+                  activeTab === 'rate'
+                    ? 'Let us know how your photobooth experience was...'
+                    : 'Describe the photostrip, frame, sticker, or feature you want to recommend...'
+                }
                 className={`w-full px-4 py-3 rounded-2xl border text-sm outline-none resize-none transition-colors ${
                   darkMode
                     ? 'bg-zinc-950/70 border-zinc-800 focus:border-zinc-500 text-zinc-100 placeholder-zinc-500'
@@ -253,6 +347,78 @@ export default function RecommendationsPage() {
                 }`}
               />
             </div>
+
+            {activeTab === 'recommend' && (
+              <div className="space-y-2">
+              <label
+                className={`text-[11px] font-bold uppercase tracking-wider block ${
+                  darkMode ? 'text-zinc-400' : 'text-zinc-500'
+                }`}
+              >
+                Reference Image / File (Optional)
+              </label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/svg+xml,application/pdf"
+                onChange={handleAttachmentChange}
+                className="hidden"
+              />
+
+              {!attachmentFile ? (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`w-full px-4 py-3 rounded-2xl border border-dashed text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                    darkMode
+                      ? 'bg-zinc-950/40 border-zinc-700 hover:border-blue-500/60 text-zinc-400 hover:text-zinc-200'
+                      : 'bg-zinc-50/70 border-zinc-300 hover:border-blue-500 text-zinc-600 hover:text-zinc-900'
+                  }`}
+                >
+                  <ImagePlus className="w-4 h-4 text-blue-500" />
+                  <span>Attach photostrip inspiration, image, or PDF (max 15 MB)</span>
+                </button>
+              ) : (
+                <div
+                  className={`flex items-center justify-between gap-3 p-2.5 rounded-2xl border ${
+                    darkMode
+                      ? 'bg-zinc-950/60 border-zinc-800 text-zinc-200'
+                      : 'bg-zinc-50 border-zinc-200 text-zinc-800'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    {attachmentPreviewUrl ? (
+                      <img
+                        src={attachmentPreviewUrl}
+                        alt="Recommendation preview"
+                        className="w-12 h-12 rounded-xl object-cover shrink-0 border border-zinc-700/40"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0">
+                        <FileText className="w-5 h-5" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold truncate">{attachmentFile.name}</p>
+                      <p className={`text-[11px] ${darkMode ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                        {(attachmentFile.size / (1024 * 1024)).toFixed(2)} MB
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={clearAttachment}
+                    aria-label="Remove attachment"
+                    className={`p-1.5 rounded-full transition-colors cursor-pointer shrink-0 ${
+                      darkMode ? 'hover:bg-zinc-800 text-zinc-400' : 'hover:bg-zinc-200 text-zinc-600'
+                    }`}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+              </div>
+            )}
 
             {pendingSubmit && (
               <TurnstileWidget

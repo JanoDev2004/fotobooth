@@ -184,6 +184,8 @@ export const useFeedbackStore = create((set, get) => {
       message = '',
       downloadType = 'with-background',
       turnstileToken = '',
+      attachmentFile = null,
+      attachmentPreviewUrl = '',
     }) => {
       const cleanRating = Math.min(5, Math.max(1, Math.round(Number(rating) || 5)));
       const cleanFullName = typeof fullName === 'string' ? fullName.trim().slice(0, 80) : '';
@@ -198,6 +200,9 @@ export const useFeedbackStore = create((set, get) => {
         rating: cleanRating,
         message: cleanMessage,
         downloadType,
+        attachmentUrl: attachmentPreviewUrl || '',
+        attachmentName: attachmentFile?.name || '',
+        attachmentType: attachmentFile?.type || '',
         status: 'unread',
         isFeatured: false,
         createdAt: new Date().toISOString(),
@@ -208,13 +213,28 @@ export const useFeedbackStore = create((set, get) => {
       set({ feedbackItems: optimisticList });
 
       try {
-        const res = await axiosInstance.post('/feedback', {
-          rating: cleanRating,
-          fullName: cleanFullName,
-          message: cleanMessage,
-          downloadType,
-          turnstileToken,
-        });
+        let res;
+        if (attachmentFile) {
+          const formData = new FormData();
+          formData.append('rating', String(cleanRating));
+          formData.append('fullName', cleanFullName);
+          formData.append('message', cleanMessage);
+          formData.append('downloadType', downloadType);
+          if (turnstileToken) formData.append('turnstileToken', turnstileToken);
+          formData.append('attachment', attachmentFile);
+
+          res = await axiosInstance.post('/feedback', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+        } else {
+          res = await axiosInstance.post('/feedback', {
+            rating: cleanRating,
+            fullName: cleanFullName,
+            message: cleanMessage,
+            downloadType,
+            turnstileToken,
+          });
+        }
         const created = res.data?.data;
         if (created?._id) {
           const synced = get().feedbackItems.map((item) => (item._id === tempId ? created : item));

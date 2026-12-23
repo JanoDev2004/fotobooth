@@ -1,9 +1,10 @@
 import crypto from 'crypto';
 import Feedback from '../models/feedback.model.js';
 import { getIO } from '../config/socket.js';
+import cloudinary, { uploadBufferToCloudinary } from '../config/cloudinary.js';
 
 const VALID_STATUSES = ['unread', 'read'];
-const VALID_DOWNLOAD_TYPES = ['strip-only', 'with-background', 'website'];
+const VALID_DOWNLOAD_TYPES = ['strip-only', 'with-background', 'website', 'recommendation'];
 
 async function getActiveUnreadCount() {
   return Feedback.countDocuments({
@@ -18,6 +19,45 @@ function emitAdminNotification(event, payload) {
   } catch {
     // Socket server may not be initialized in isolated test runs
   }
+}
+
+function hasCloudinaryConfig() {
+  return Boolean(
+    process.env.CLOUDINARY_CLOUD_NAME &&
+      process.env.CLOUDINARY_API_KEY &&
+      process.env.CLOUDINARY_API_SECRET
+  );
+}
+
+async function uploadFeedbackAttachmentFile(file) {
+  if (!file) {
+    return { attachmentUrl: '', attachmentPublicId: '', attachmentName: '', attachmentType: '' };
+  }
+
+  const attachmentName = typeof file.originalname === 'string' ? file.originalname.slice(0, 160) : 'attachment';
+  const attachmentType = typeof file.mimetype === 'string' ? file.mimetype.slice(0, 80) : '';
+
+  if (hasCloudinaryConfig()) {
+    const isPdf = file.mimetype === 'application/pdf';
+    const uploaded = await uploadBufferToCloudinary(file.buffer, {
+      folder: 'fotobooth/feedback',
+      resource_type: isPdf ? 'raw' : 'image',
+    });
+    return {
+      attachmentUrl: uploaded.secure_url,
+      attachmentPublicId: uploaded.public_id,
+      attachmentName,
+      attachmentType,
+    };
+  }
+
+  const base64 = file.buffer.toString('base64');
+  return {
+    attachmentUrl: `data:${file.mimetype};base64,${base64}`,
+    attachmentPublicId: '',
+    attachmentName,
+    attachmentType,
+  };
 }
 
 /** Generates a random anonymous user ID such as "User-A4F9C2". */
@@ -49,12 +89,15 @@ export async function createFeedback(req, res, next) {
     const rawAnonId = typeof req.body?.anonymousUserId === 'string' ? req.body.anonymousUserId.trim() : '';
     const anonymousUserId = rawAnonId ? rawAnonId.slice(0, 40) : generateAnonymousUserId();
 
+    const attachmentMeta = await uploadFeedbackAttachmentFile(req.file);
+
     const created = await Feedback.create({
       anonymousUserId,
       fullName,
       rating: Math.round(rawRating),
       message: message.slice(0, 1500),
       downloadType,
+      ...attachmentMeta,
       status: 'unread',
     });
 
@@ -289,6 +332,16 @@ export async function deleteFeedback(req, res, next) {
     const deleted = await Feedback.findByIdAndDelete(req.params.id);
     if (!deleted) {
       return res.status(404).json({ success: false, message: 'Feedback not found' });
+    }
+    if (deleted.attachmentPublicId && hasCloudinaryConfig()) {
+      try {
+        const isPdf = deleted.attachmentType === 'application/pdf';
+        await cloudinary.uploader.destroy(deleted.attachmentPublicId, {
+          resource_type: isPdf ? 'raw' : 'image',
+        });
+      } catch (err) {
+        console.warn('Cloudinary cleanup failed for feedback attachment:', err?.message);
+      }
     }
     return res.json({ success: true, message: 'Feedback deleted' });
   } catch (error) {

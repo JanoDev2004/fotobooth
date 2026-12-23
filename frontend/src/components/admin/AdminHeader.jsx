@@ -321,7 +321,7 @@ export default function AdminHeader({
                   initial={{ opacity: 0, scale: 0.95, y: -6 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95, y: -6 }}
-                  className={`absolute right-0 top-12 z-30 w-80 sm:w-96 rounded-2xl p-3.5 shadow-xl border ${darkMode
+                  className={`fixed inset-x-3 top-20 z-50 sm:inset-x-auto sm:absolute sm:right-0 sm:top-12 sm:z-30 sm:w-96 rounded-2xl p-3.5 shadow-xl border ${darkMode
                       ? 'bg-[#181920] border-zinc-800 text-zinc-200'
                       : 'bg-white border-stone-200 text-zinc-800'
                     }`}
@@ -357,7 +357,7 @@ export default function AdminHeader({
                     )}
                   </div>
 
-                  <div className="max-h-72 overflow-y-auto space-y-2 pr-0.5">
+                  <div className="max-h-[60vh] sm:max-h-72 overflow-y-auto space-y-2 pr-0.5">
                     {notificationsLoading && combinedNotifications.length === 0 ? (
                       <div className="py-8 flex items-center justify-center gap-2 text-xs text-zinc-400">
                         <Loader2 className="w-4 h-4 animate-spin text-blue-500" />

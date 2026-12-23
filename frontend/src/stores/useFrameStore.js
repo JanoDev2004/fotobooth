@@ -5,9 +5,51 @@ import toast from 'react-hot-toast';
 // Re-import `axios` from '../lib/axios' to restore /frames endpoints.
 
 const FRAME_LIBRARY_KEY = 'custom_frame_library';
-const SEEDED_FRAMES_KEY = 'fotobooth_seeded_frames_v6';
+const SEEDED_FRAMES_KEY = 'fotobooth_seeded_frames_v7';
 
 export const DEFAULT_CUSTOM_FRAMES = [
+  {
+    _id: 'safety-pin-strip-5',
+    name: 'Vintage Pin Strip (5-Shot)',
+    layoutType: 'strip-5',
+    shots: 5,
+    size: '6×2 in strip',
+    category: 'Custom Frames',
+    badge: '5 SHOTS',
+    frameBg: '#231711',
+    textColor: '#e6d5c3',
+    isStriped: false,
+    isTwinStrip: false,
+    showDate: false,
+    bgTab: 'upload',
+    customBgImage: '/frames/safety-pin-strip-5.svg',
+    customBgName: 'safety-pin-strip-5.svg',
+    customOverlayImage: '/frames/safety-pin-strip-5-overlay.svg',
+    bgFitMode: 'stretch',
+    bgScale: 1,
+    bgPosX: 0,
+    bgPosY: 0,
+    bgRotation: 0,
+    bgOpacity: 100,
+    customFrameWidth: 180,
+    customFrameHeight: 620,
+    slotOpacity: 100,
+    showPhotoSlots: true,
+    slotFitMode: 'fill',
+    cornerRadius: 0,
+    slotPadding: 2,
+    slotGap: 2,
+    slotTopOffset: 2,
+    slotBottomOffset: 2,
+    photoRadius: 0,
+    headerText: '',
+    footerText: '',
+    selectedStickers: [],
+    isPublished: true,
+    isCustomFrame: true,
+    createdAt: '2025-02-03T00:00:00.000Z',
+    updatedAt: '2025-02-03T00:00:00.000Z',
+  },
   {
     _id: 'film-strip-35mm-4',
     name: '35mm Analog Film',
@@ -261,6 +303,9 @@ function normalizeFrameDimensions(frameData) {
   } else if (payload.layoutType === 'grid-4') {
     payload.shots = 4;
     payload.size = payload.size || '6x4 in';
+  } else if (payload.layoutType === 'strip-5') {
+    payload.shots = 5;
+    payload.size = payload.size || '6x2 in';
   } else if (payload.layoutType === 'strip-3') {
     payload.shots = 3;
     payload.size = payload.size || '6x2 in';

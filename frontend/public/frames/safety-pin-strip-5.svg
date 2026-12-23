@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 620" width="540" height="1860">
+  <defs>
+    <linearGradient id="espresso-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2e1f17" />
+      <stop offset="50%" stop-color="#231711" />
+      <stop offset="100%" stop-color="#1a100c" />
+    </linearGradient>
+    <pattern id="strip-grain" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.5" fill="#d6b89c" opacity="0.06" />
+      <circle cx="6" cy="5.5" r="0.45" fill="#000000" opacity="0.12" />
+    </pattern>
+  </defs>
+  <rect x="0" y="0" width="180" height="620" fill="url(#espresso-bg)" />
+  <rect x="0" y="0" width="180" height="620" fill="url(#strip-grain)" />
+</svg>

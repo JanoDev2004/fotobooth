@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 620" width="540" height="1860" overflow="visible">
+  <defs>
+    <linearGradient id="pin-metal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f3f1eb" />
+      <stop offset="32%" stop-color="#b8b0a2" />
+      <stop offset="68%" stop-color="#6b6459" />
+      <stop offset="100%" stop-color="#d8d2c7" />
+    </linearGradient>
+    <linearGradient id="pin-head" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e8e4dc" />
+      <stop offset="50%" stop-color="#9e9587" />
+      <stop offset="100%" stop-color="#5c554b" />
+    </linearGradient>
+    <filter id="pin-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="1.5" dy="2.5" stdDeviation="1.8" flood-color="#000000" flood-opacity="0.55" />
+    </filter>
+  </defs>
+
+  <!-- Subtle edge dividers between the 5 borderless photos -->
+  <g stroke="#1a100c" stroke-width="1.5" opacity="0.65">
+    <line x1="0" y1="124" x2="180" y2="124" />
+    <line x1="0" y1="248" x2="180" y2="248" />
+    <line x1="0" y1="372" x2="180" y2="372" />
+    <line x1="0" y1="496" x2="180" y2="496" />
+  </g>
+
+  <!-- Vintage Safety Pin clipped onto the top-left corner of the photostrip -->
+  <g transform="translate(22, 24) rotate(36)" filter="url(#pin-shadow)">
+    <!-- Back wire bar -->
+    <path d="M -5,-26 L -5,24" fill="none" stroke="url(#pin-metal)" stroke-width="2.6" stroke-linecap="round" />
+    <!-- Coiled spring loop at bottom -->
+    <circle cx="0" cy="27" r="5.2" fill="none" stroke="url(#pin-metal)" stroke-width="2.5" />
+    <circle cx="0" cy="27" r="2.2" fill="none" stroke="#474139" stroke-width="1.2" />
+    <!-- Front needle bar (slightly angled into clasp) -->
+    <path d="M 5,24 L 4.5,-24" fill="none" stroke="url(#pin-metal)" stroke-width="2.2" stroke-linecap="round" />
+    <!-- Clasp head at top -->
+    <path d="M -8,-23 C -9,-34 9,-34 8,-23 L 6,-15 C 3,-13 -3,-13 -6,-15 Z" fill="url(#pin-head)" stroke="#4a443c" stroke-width="1" />
+    <!-- Clasp highlight -->
+    <path d="M -4,-28 C -2,-31 3,-31 5,-27" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.7" />
+    <!-- Pin entry notch -->
+    <circle cx="0" cy="-21" r="1.4" fill="#3a352e" />
+  </g>
+</svg>

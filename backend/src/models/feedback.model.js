@@ -33,8 +33,28 @@ const feedbackSchema = new mongoose.Schema(
     },
     downloadType: {
       type: String,
-      enum: ['strip-only', 'with-background', 'website'],
+      enum: ['strip-only', 'with-background', 'website', 'recommendation'],
       default: 'with-background',
+    },
+    attachmentUrl: {
+      type: String,
+      default: '',
+    },
+    attachmentPublicId: {
+      type: String,
+      default: '',
+    },
+    attachmentName: {
+      type: String,
+      trim: true,
+      maxlength: 160,
+      default: '',
+    },
+    attachmentType: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: '',
     },
     status: {
       type: String,

@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { SlidersHorizontal, X, Download, Share2 } from 'lucide-react';
+import { SlidersHorizontal, X, Download, Share2, Bot } from 'lucide-react';
 import toast from 'react-hot-toast';
+import axiosInstance from '../lib/axios';
+import { STICKER_PACKS } from '../utils/stickerPacks';
 import { usePhotoboothStore } from '../stores/usePhotoboothStore';
 import { useHeroSlideStore } from '../stores/useHeroSlideStore';
 import { TEMPLATES } from '../utils/templateDefinitions';
@@ -19,6 +21,7 @@ import {
   getColorOptionsForTemplate,
   renderCapturedPhotostrip
 } from '../utils/photostripRenderer';
+import PhotoStripAiPanel from './photo-editor/PhotoStripAiPanel';
 import PhotoStripLeftPanel from './photo-editor/PhotoStripLeftPanel';
 import PhotoStripRightPanel from './photo-editor/PhotoStripRightPanel';
 import StripTemplateModal from './photo-editor/StripTemplateModal';
@@ -62,9 +65,13 @@ export default function PhotoStripEditor() {
     }
   );
 
-  // Customize UI state: desktop toggles inline two-column layout (open by default on desktop); mobile uses slide-in drawer
+  // Customize & AI UI state: desktop toggles inline three-column layout (both open by default on desktop); mobile uses slide-in drawers
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [desktopPanelOpen, setDesktopPanelOpen] = useState(true);
+  const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
+  const [aiPanelOpen, setAiPanelOpen] = useState(true);
+  const [aiMessages, setAiMessages] = useState([]);
+  const [isAiGenerating, setIsAiGenerating] = useState(false);
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [feedbackModalState, setFeedbackModalState] = useState({
     open: false,
@@ -622,14 +629,14 @@ export default function PhotoStripEditor() {
       prev.map((s) =>
         s.id === selectedStrip.id
           ? {
-              ...s,
-              name: tpl.name,
-              template: tpl,
-              activeColor: nextColor,
-              width: canvasWidth,
-              height: canvasHeight,
-              previewUrl: null
-            }
+            ...s,
+            name: tpl.name,
+            template: tpl,
+            activeColor: nextColor,
+            width: canvasWidth,
+            height: canvasHeight,
+            previewUrl: null
+          }
           : s
       )
     );
@@ -1016,6 +1023,307 @@ export default function PhotoStripEditor() {
 
   const selectedSticker = stageStickers.find((s) => s.id === selectedStickerId) || null;
 
+  // --- Gemini AI Design Assistant ---
+
+  const stickerLookup = useMemo(() => {
+    const map = new Map();
+    for (const pack of STICKER_PACKS) {
+      for (const stk of pack.stickers) {
+        map.set(stk.id, stk);
+      }
+    }
+    return map;
+  }, []);
+
+  const applyAiDesign = async (design) => {
+    if (!design) return;
+
+    // 1. Apply Stage Background
+    if (design.stageBg) {
+      if (design.stageBg.type === 'svg' && design.stageBg.svg) {
+        const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(design.stageBg.svg)}`;
+        setStageBg({
+          id: `ai-svg-${Date.now()}`,
+          type: 'image',
+          color: darkMode ? '#14161e' : '#ffffff',
+          colors: null,
+          imageUrl: svgUrl,
+          imageName: 'AI Stage Background',
+          fit: 'cover',
+        });
+      } else if (design.stageBg.type === 'gradient' && Array.isArray(design.stageBg.colors)) {
+        setStageBg({
+          id: `ai-grad-${Date.now()}`,
+          type: 'gradient',
+          color: design.stageBg.colors[0] || '#38bdf8',
+          colors: design.stageBg.colors,
+          imageUrl: null,
+          imageName: '',
+          fit: 'cover',
+        });
+      } else if (design.stageBg.type === 'color' && design.stageBg.color) {
+        setStageBg({
+          id: `ai-color-${Date.now()}`,
+          type: 'color',
+          color: design.stageBg.color,
+          colors: null,
+          imageUrl: null,
+          imageName: '',
+          fit: 'cover',
+        });
+      }
+    }
+
+    // 2. Apply Frame Color, Filter, and Transform to Selected Strip
+    if (selectedStrip) {
+      const nextColor =
+        design.frameColor?.bg && selectedStrip.kind === 'captured'
+          ? {
+            id: 'ai-custom',
+            label: 'AI Custom',
+            bg: design.frameColor.bg,
+            text: design.frameColor.text || getContrastTextColor(design.frameColor.bg),
+          }
+          : selectedStrip.activeColor;
+
+      const nextFilter = design.photoFilter || selectedStrip.activePhotoFilter || 'none';
+      const transformPatch = design.stripTransform || {};
+
+      const needsStripReRender =
+        selectedStrip.kind === 'captured' &&
+        (Boolean(design.frameColor?.bg) || Boolean(design.photoFilter));
+
+      setStageStrips((prev) =>
+        prev.map((s) =>
+          s.id === selectedStrip.id
+            ? {
+              ...s,
+              activeColor: nextColor,
+              activePhotoFilter: nextFilter,
+              x: transformPatch.x !== undefined ? transformPatch.x : s.x,
+              y: transformPatch.y !== undefined ? transformPatch.y : s.y,
+              scale: transformPatch.scale !== undefined ? transformPatch.scale : s.scale,
+              rotation: transformPatch.rotation !== undefined ? transformPatch.rotation : s.rotation,
+            }
+            : s
+        )
+      );
+
+      if (needsStripReRender) {
+        await reRenderCapturedStrip(selectedStrip, nextColor, nextFilter);
+      }
+    }
+
+    // 3. Apply Stickers (preset cat stickers + AI SVG custom stickers)
+    const addedStickers = [];
+    if (Array.isArray(design.stickers)) {
+      for (const s of design.stickers) {
+        const found = stickerLookup.get(s.stickerId);
+        if (!found) continue;
+        addedStickers.push({
+          id: `stk-ai-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          src: found.src,
+          x: s.x ?? 0,
+          y: s.y ?? 0,
+          size: 64,
+          scale: s.scale ?? 1,
+          rotation: s.rotation ?? 0,
+        });
+      }
+    }
+
+    if (Array.isArray(design.customStickers)) {
+      for (const cs of design.customStickers) {
+        if (!cs?.svg) continue;
+        const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cs.svg)}`;
+        addedStickers.push({
+          id: `stk-aisvg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          src: svgUrl,
+          x: cs.x ?? 0,
+          y: cs.y ?? 0,
+          size: 64,
+          scale: cs.scale ?? 1,
+          rotation: cs.rotation ?? 0,
+        });
+      }
+    }
+
+    if (design.clearStickers || addedStickers.length > 0) {
+      setStageStickers((prev) =>
+        design.clearStickers ? addedStickers : [...prev, ...addedStickers]
+      );
+      setSelectedStickerId(null);
+    }
+  };
+
+  const handleSendAiPrompt = async (promptText) => {
+    const trimmed = promptText.trim();
+    if (!trimmed || isAiGenerating) return;
+
+    const userMsg = {
+      id: `ai-u-${Date.now()}`,
+      role: 'user',
+      content: trimmed,
+    };
+
+    const historyForApi = aiMessages
+      .filter((m) => !m.isError)
+      .slice(-8)
+      .map((m) => ({ role: m.role, content: m.content }));
+
+    const snapshot = {
+      stageBg: { ...stageBg },
+      stageStickers: [...stageStickers],
+      selectedStripState: selectedStrip
+        ? {
+          id: selectedStrip.id,
+          activeColor: selectedStrip.activeColor,
+          activePhotoFilter: selectedStrip.activePhotoFilter,
+          x: selectedStrip.x,
+          y: selectedStrip.y,
+          scale: selectedStrip.scale,
+          rotation: selectedStrip.rotation,
+        }
+        : null,
+    };
+
+    setAiMessages((prev) => [...prev, userMsg]);
+    setIsAiGenerating(true);
+
+    try {
+      const { data } = await axiosInstance.post('/ai/design-photostrip', {
+        prompt: trimmed,
+        history: historyForApi,
+        currentState: {
+          stageBg: {
+            type: stageBg.type,
+            color: stageBg.color,
+            colors: stageBg.colors,
+          },
+          selectedStrip: selectedStrip
+            ? {
+              kind: selectedStrip.kind,
+              name: selectedStrip.name,
+              activePhotoFilter: selectedStrip.activePhotoFilter,
+              activeColor: selectedStrip.activeColor
+                ? { bg: selectedStrip.activeColor.bg, text: selectedStrip.activeColor.text }
+                : undefined,
+              x: selectedStrip.x,
+              y: selectedStrip.y,
+              scale: selectedStrip.scale,
+              rotation: selectedStrip.rotation,
+            }
+            : null,
+          stickerCount: stageStickers.length,
+        },
+      });
+
+      const design = data?.design || {};
+      await applyAiDesign(design);
+
+      setAiMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-a-${Date.now()}`,
+          role: 'assistant',
+          content: data?.reply || 'Design applied!',
+          design,
+          snapshot,
+          undone: false,
+        },
+      ]);
+      toast.success('AI design applied!');
+    } catch (err) {
+      const errMsg =
+        err?.response?.data?.message || err?.message || 'Could not reach Gemini AI';
+      setAiMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-err-${Date.now()}`,
+          role: 'assistant',
+          content: errMsg,
+          isError: true,
+        },
+      ]);
+      toast.error(errMsg);
+    } finally {
+      setIsAiGenerating(false);
+    }
+  };
+
+  const handleUndoAiMessage = async (msgId) => {
+    const target = aiMessages.find((m) => m.id === msgId);
+    if (!target?.snapshot) return;
+    const { stageBg: prevBg, stageStickers: prevStickers, selectedStripState } = target.snapshot;
+
+    setStageBg(prevBg);
+    setStageStickers(prevStickers);
+
+    if (selectedStripState) {
+      const stripObj = stageStrips.find((s) => s.id === selectedStripState.id);
+      setStageStrips((prev) =>
+        prev.map((s) =>
+          s.id === selectedStripState.id
+            ? {
+              ...s,
+              activeColor: selectedStripState.activeColor,
+              activePhotoFilter: selectedStripState.activePhotoFilter,
+              x: selectedStripState.x,
+              y: selectedStripState.y,
+              scale: selectedStripState.scale,
+              rotation: selectedStripState.rotation,
+            }
+            : s
+        )
+      );
+      if (stripObj && stripObj.kind === 'captured') {
+        await reRenderCapturedStrip(
+          stripObj,
+          selectedStripState.activeColor,
+          selectedStripState.activePhotoFilter
+        );
+      }
+    }
+
+    setAiMessages((prev) =>
+      prev.map((m) => (m.id === msgId ? { ...m, undone: true } : m))
+    );
+    toast.success('Reverted AI design');
+  };
+
+  const handleReapplyAiDesign = async (design) => {
+    await applyAiDesign(design);
+    toast.success('Re-applied AI design!');
+  };
+
+  const handleClearAiChat = () => {
+    setAiMessages([]);
+  };
+
+  const aiPanelContent = (
+    <PhotoStripAiPanel
+      darkMode={darkMode}
+      messages={aiMessages}
+      isGenerating={isAiGenerating}
+      onSendPrompt={handleSendAiPrompt}
+      onUndoMessage={handleUndoAiMessage}
+      onReapplyDesign={handleReapplyAiDesign}
+      onClearChat={handleClearAiChat}
+    />
+  );
+
+  const centerColClass =
+    aiPanelOpen && desktopPanelOpen
+      ? 'lg:col-span-4'
+      : aiPanelOpen
+        ? 'lg:col-span-8'
+        : desktopPanelOpen
+          ? 'lg:col-span-5'
+          : 'lg:col-span-12';
+
+  const aiColClass = desktopPanelOpen ? 'lg:col-span-3' : 'lg:col-span-4';
+  const customizeColClass = aiPanelOpen ? 'lg:col-span-5' : 'lg:col-span-7';
+
   const rightPanelContent = (
     <PhotoStripRightPanel
       darkMode={darkMode}
@@ -1051,9 +1359,30 @@ export default function PhotoStripEditor() {
   );
 
   return (
-    <div className="flex-1 w-full max-w-6xl mx-auto px-4 py-3 md:px-6 md:py-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center lg:h-screen lg:overflow-hidden select-none">
+    <div className="flex-1 w-full max-w-[1440px] mx-auto px-4 py-3 md:px-6 md:py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center lg:h-screen lg:overflow-hidden select-none">
 
-      {/* Floating Customize Trigger (Mobile always when closed; Desktop when two-column right panel is collapsed) */}
+      {/* Floating Fotobooth AI Trigger (Mobile always; Desktop when left AI panel is collapsed) */}
+      <button
+        type="button"
+        onClick={() => setAiDrawerOpen(true)}
+        className="lg:hidden fixed bottom-5 left-5 z-40 flex items-center gap-2 px-4 py-3 rounded-full font-black text-xs bg-gradient-to-r from-indigo-500 to-blue-600 hover:from-indigo-600 hover:to-blue-700 text-white shadow-2xl shadow-blue-500/40 transition-all cursor-pointer active:scale-95"
+      >
+        <Bot className="w-4 h-4" />
+        <span>Fotobooth AI</span>
+      </button>
+
+      {!aiPanelOpen && (
+        <button
+          type="button"
+          onClick={() => setAiPanelOpen(true)}
+          className="hidden lg:flex fixed bottom-6 left-6 z-40 items-center gap-2 px-5 py-3 rounded-full font-black text-xs bg-gradient-to-r from-indigo-500 to-blue-600 hover:from-indigo-600 hover:to-blue-700 text-white shadow-2xl shadow-blue-500/40 transition-all hover:scale-105 cursor-pointer active:scale-95"
+        >
+          <Bot className="w-4 h-4" />
+          <span>Fotobooth AI</span>
+        </button>
+      )}
+
+      {/* Floating Customize Trigger (Mobile always when closed; Desktop when right panel is collapsed) */}
       <button
         type="button"
         onClick={() => setDrawerOpen(true)}
@@ -1093,22 +1422,19 @@ export default function PhotoStripEditor() {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-              className={`lg:hidden fixed top-0 right-0 h-full w-[88vw] max-w-sm z-50 flex flex-col overflow-hidden shadow-2xl ${
-                darkMode ? 'bg-[#121318] border-l border-zinc-800' : 'bg-white border-l border-zinc-200'
-              }`}
+              className={`lg:hidden fixed top-0 right-0 h-full w-[88vw] max-w-sm z-50 flex flex-col overflow-hidden shadow-2xl ${darkMode ? 'bg-[#121318] border-l border-zinc-800' : 'bg-white border-l border-zinc-200'
+                }`}
             >
               <div
-                className={`flex items-center justify-between px-4 py-3.5 border-b shrink-0 ${
-                  darkMode ? 'border-zinc-800' : 'border-zinc-200'
-                }`}
+                className={`flex items-center justify-between px-4 py-3.5 border-b shrink-0 ${darkMode ? 'border-zinc-800' : 'border-zinc-200'
+                  }`}
               >
                 <span className="text-sm font-black text-blue-500 uppercase tracking-wider">Customize</span>
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
-                  className={`p-1.5 rounded-full transition-colors cursor-pointer ${
-                    darkMode ? 'hover:bg-zinc-800 text-zinc-400' : 'hover:bg-zinc-100 text-zinc-600'
-                  }`}
+                  className={`p-1.5 rounded-full transition-colors cursor-pointer ${darkMode ? 'hover:bg-zinc-800 text-zinc-400' : 'hover:bg-zinc-100 text-zinc-600'
+                    }`}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1121,10 +1447,95 @@ export default function PhotoStripEditor() {
         )}
       </AnimatePresence>
 
-      {/* LEFT PANEL: Centered when collapsed on desktop, or 5-col Left Side when two-column Customize is open */}
+      {/* Mobile Left AI Drawer Backdrop + Slide-in Panel */}
+      <AnimatePresence>
+        {aiDrawerOpen && (
+          <>
+            <motion.div
+              key="ai-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="lg:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+              onClick={() => setAiDrawerOpen(false)}
+            />
+            <motion.div
+              key="ai-drawer"
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+              className={`lg:hidden fixed top-0 left-0 h-full w-[88vw] max-w-sm z-50 flex flex-col overflow-hidden shadow-2xl ${darkMode ? 'bg-[#121318] border-r border-zinc-800' : 'bg-white border-r border-zinc-200'
+                }`}
+            >
+              <div
+                className={`flex items-center justify-between px-4 py-3.5 border-b shrink-0 ${darkMode ? 'border-zinc-800' : 'border-zinc-200'
+                  }`}
+              >
+                <span className="inline-flex items-center gap-1.5 text-sm font-black text-blue-500 uppercase tracking-wider">
+                  <Bot className="w-4 h-4" />
+                  <span>Fotobooth AI</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAiDrawerOpen(false)}
+                  className={`p-1.5 rounded-full transition-colors cursor-pointer ${darkMode ? 'hover:bg-zinc-800 text-zinc-400' : 'hover:bg-zinc-100 text-zinc-600'
+                    }`}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-hidden p-4">
+                {aiPanelContent}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* DESKTOP LEFT PANEL: AI Assistant Chatbox */}
+      <AnimatePresence>
+        {aiPanelOpen && (
+          <motion.div
+            key="desktop-ai-panel"
+            initial={{ opacity: 0, x: -24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -24 }}
+            transition={{ duration: 0.22 }}
+            className={`hidden lg:flex ${aiColClass} flex-col rounded-3xl border backdrop-blur-xl shadow-2xl overflow-hidden lg:h-[calc(100vh-2rem)] ${darkMode ? 'bg-[#121318]/90 border-zinc-800/80' : 'bg-white/90 border-zinc-200/80'
+              }`}
+          >
+            <div
+              className={`flex items-center justify-between px-5 py-3.5 border-b shrink-0 ${darkMode ? 'border-zinc-800/80' : 'border-zinc-200/80'
+                }`}
+            >
+              <span className="inline-flex items-center gap-1.5 text-sm font-black text-blue-500 uppercase tracking-wider">
+                <Bot className="w-4 h-4" />
+                <span>Fotobooth AI</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setAiPanelOpen(false)}
+                title="Collapse Fotobooth AI"
+                className={`p-1.5 rounded-full transition-colors cursor-pointer ${darkMode ? 'hover:bg-zinc-800 text-zinc-400' : 'hover:bg-zinc-100 text-zinc-600'
+                  }`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-hidden p-4">
+              {aiPanelContent}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* CENTER STAGE PANEL: Main Photostrip & Stage Preview */}
       <PhotoStripLeftPanel
         darkMode={darkMode}
         isDesktopPanelOpen={desktopPanelOpen}
+        centerColClass={centerColClass}
         stageWidth={STAGE_WIDTH}
         stageHeight={STAGE_HEIGHT}
         stageScale={stageScale}
@@ -1151,7 +1562,7 @@ export default function PhotoStripEditor() {
         onRetake={handleRetake}
       />
 
-      {/* DESKTOP RIGHT PANEL: Two-column grid panel styled like mobile Customize panel, triggered by floating button */}
+      {/* DESKTOP RIGHT PANEL: Customize panel */}
       <AnimatePresence>
         {desktopPanelOpen && (
           <motion.div
@@ -1160,23 +1571,20 @@ export default function PhotoStripEditor() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 24 }}
             transition={{ duration: 0.22 }}
-            className={`hidden lg:flex lg:col-span-7 flex-col rounded-3xl border backdrop-blur-xl shadow-2xl overflow-hidden lg:max-h-[calc(100vh-2rem)] ${
-              darkMode ? 'bg-[#121318]/90 border-zinc-800/80' : 'bg-white/90 border-zinc-200/80'
-            }`}
+            className={`hidden lg:flex ${customizeColClass} flex-col rounded-3xl border backdrop-blur-xl shadow-2xl overflow-hidden lg:max-h-[calc(100vh-2rem)] ${darkMode ? 'bg-[#121318]/90 border-zinc-800/80' : 'bg-white/90 border-zinc-200/80'
+              }`}
           >
             <div
-              className={`flex items-center justify-between px-5 py-3.5 border-b shrink-0 ${
-                darkMode ? 'border-zinc-800/80' : 'border-zinc-200/80'
-              }`}
+              className={`flex items-center justify-between px-5 py-3.5 border-b shrink-0 ${darkMode ? 'border-zinc-800/80' : 'border-zinc-200/80'
+                }`}
             >
               <span className="text-sm font-black text-blue-500 uppercase tracking-wider">Customize</span>
               <button
                 type="button"
                 onClick={() => setDesktopPanelOpen(false)}
                 title="Collapse customize panel"
-                className={`p-1.5 rounded-full transition-colors cursor-pointer ${
-                  darkMode ? 'hover:bg-zinc-800 text-zinc-400' : 'hover:bg-zinc-100 text-zinc-600'
-                }`}
+                className={`p-1.5 rounded-full transition-colors cursor-pointer ${darkMode ? 'hover:bg-zinc-800 text-zinc-400' : 'hover:bg-zinc-100 text-zinc-600'
+                  }`}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1224,11 +1632,10 @@ export default function PhotoStripEditor() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               onClick={(e) => e.stopPropagation()}
-              className={`w-full max-w-sm rounded-3xl border p-5 space-y-4 shadow-2xl ${
-                darkMode
+              className={`w-full max-w-sm rounded-3xl border p-5 space-y-4 shadow-2xl ${darkMode
                   ? 'bg-[#121318] border-zinc-800 text-zinc-100'
                   : 'bg-white border-zinc-200 text-zinc-900'
-              }`}
+                }`}
             >
               <div className="flex items-center justify-between">
                 <div>
@@ -1241,9 +1648,8 @@ export default function PhotoStripEditor() {
                   type="button"
                   onClick={closeIosSavePreview}
                   aria-label="Close"
-                  className={`p-1.5 rounded-full cursor-pointer ${
-                    darkMode ? 'hover:bg-zinc-800 text-zinc-400' : 'hover:bg-zinc-100 text-zinc-600'
-                  }`}
+                  className={`p-1.5 rounded-full cursor-pointer ${darkMode ? 'hover:bg-zinc-800 text-zinc-400' : 'hover:bg-zinc-100 text-zinc-600'
+                    }`}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1285,11 +1691,10 @@ export default function PhotoStripEditor() {
                 <a
                   href={iosSavePreview.url}
                   download={iosSavePreview.filename}
-                  className={`w-full py-2.5 rounded-full text-xs font-bold flex items-center justify-center gap-2 border transition-colors ${
-                    darkMode
+                  className={`w-full py-2.5 rounded-full text-xs font-bold flex items-center justify-center gap-2 border transition-colors ${darkMode
                       ? 'border-zinc-800 text-zinc-300 hover:bg-zinc-900'
                       : 'border-zinc-200 text-zinc-700 hover:bg-zinc-50'
-                  }`}
+                    }`}
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download Image</span>

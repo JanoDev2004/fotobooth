@@ -14,6 +14,7 @@ import {
 import { protectRoute, requireAdmin } from '../middleware/auth.middleware.js';
 import { verifyTurnstile } from '../middleware/turnstile.middleware.js';
 import { hourlySubmissionLimiter } from '../middleware/rateLimit.middleware.js';
+import { uploadFeedbackAttachment } from '../middleware/upload.js';
 
 const router = Router();
 
@@ -21,8 +22,8 @@ const router = Router();
  * Feedback Routes (/api/feedback)
  */
 
-// Public: Submit anonymous post-download rating + message
-router.post('/', hourlySubmissionLimiter, verifyTurnstile, createFeedback);
+// Public: Submit anonymous post-download rating + message + optional attachment
+router.post('/', hourlySubmissionLimiter, uploadFeedbackAttachment.single('attachment'), verifyTurnstile, createFeedback);
 
 // Public: Read recent & featured feedback
 router.get('/public', getPublicRecommendations);

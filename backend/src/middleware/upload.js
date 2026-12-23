@@ -26,3 +26,23 @@ export const uploadPhoto = multer({
   },
   fileFilter
 });
+
+const feedbackAllowedMimeTypes = [
+  ...allowedMimeTypes,
+  'image/svg+xml',
+  'application/pdf'
+];
+
+export const uploadFeedbackAttachment = multer({
+  storage,
+  limits: {
+    fileSize: 15 * 1024 * 1024
+  },
+  fileFilter: (req, file, cb) => {
+    if (feedbackAllowedMimeTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file type. Only JPEG, PNG, WebP, GIF, SVG, or PDF files are allowed.'), false);
+    }
+  }
+});

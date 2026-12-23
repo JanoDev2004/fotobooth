@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function WelcomeBanner({ user, darkMode }) {
+export default function WelcomeBanner({ user, darkMode, stats }) {
   const getGreeting = () => {
     const hour = new Date().getHours();
     if (hour < 12) return 'Good morning';
@@ -9,6 +9,10 @@ export default function WelcomeBanner({ user, darkMode }) {
   };
 
   const adminName = user?.fullName ? user.fullName.split(' ')[0] : 'Admin';
+  const todayUsers = stats?.todayUsers ?? 0;
+  const unreadTotal = stats?.unreadFeedback ?? 0;
+  const recommendationsCount = stats?.recommendationsCount ?? 0;
+  const heroSlidesCount = stats?.heroSlidesCount ?? 0;
 
   return (
     <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
@@ -21,22 +25,11 @@ export default function WelcomeBanner({ user, darkMode }) {
             darkMode ? 'text-zinc-400' : 'text-zinc-500'
           }`}
         >
-          Your photobooth creative studio is ready. What would you like to create today?
+          {todayUsers} visitor{todayUsers === 1 ? '' : 's'} today · {unreadTotal} unread{' '}
+          {unreadTotal === 1 ? 'entry' : 'entries'} · {recommendationsCount} recommendation
+          {recommendationsCount === 1 ? '' : 's'} · {heroSlidesCount} Hero Gallery strip
+          {heroSlidesCount === 1 ? '' : 's'}.
         </p>
-      </div>
-
-      {/* Clean Status Pill */}
-      <div className="shrink-0 flex items-center gap-2">
-        <div
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold border flex items-center gap-2 ${
-            darkMode
-              ? 'bg-[#16171d] border-zinc-800 text-zinc-300'
-              : 'bg-white border-stone-200 text-zinc-700 shadow-xs'
-          }`}
-        >
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-[11px] font-mono">Studio Engine Ready</span>
-        </div>
       </div>
     </section>
   );

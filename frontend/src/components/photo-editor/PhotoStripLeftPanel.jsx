@@ -19,6 +19,7 @@ import { getStripBaseScale, PHOTO_FILTERS } from '../../utils/photostripRenderer
 export default function PhotoStripLeftPanel({
   darkMode,
   isDesktopPanelOpen,
+  centerColClass,
   stageWidth,
   stageHeight,
   stageScale,
@@ -54,7 +55,7 @@ export default function PhotoStripLeftPanel({
   return (
     <div
       className={`flex flex-col items-center justify-center gap-3.5 lg:h-full transition-all duration-300 ${
-        isDesktopPanelOpen ? 'lg:col-span-5' : 'lg:col-span-12'
+        centerColClass || (isDesktopPanelOpen ? 'lg:col-span-5' : 'lg:col-span-12')
       }`}
     >
       {/* Stage Backdrop Container (9:16 Portrait Instagram Story Ratio) */}
