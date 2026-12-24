@@ -9,7 +9,16 @@ import { usePhotoboothStore } from '../stores/usePhotoboothStore';
 export default function ChooseLayoutPage() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setDebouncedSearchQuery(searchQuery),
+      searchQuery ? 1000 : 0
+    );
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
   const [scrolled, setScrolled] = useState(false);
   const lastScrollY = useRef(0);
   const themeBtnRef = useRef(null);
@@ -199,7 +208,7 @@ export default function ChooseLayoutPage() {
         <ChooseLayoutView
           onConfirmLayout={handleConfirmLayout}
           onBack={handleBack}
-          searchQuery={searchQuery}
+          searchQuery={debouncedSearchQuery}
         />
       </main>
     </div>

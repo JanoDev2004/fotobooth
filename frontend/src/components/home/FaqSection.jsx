@@ -6,23 +6,23 @@ import { usePhotoboothStore } from '../../stores/usePhotoboothStore';
 const FAQS = [
   {
     q: 'How do I use this site?',
-    a: 'Simply click "Get Started" or "START", pick your favorite frame layout from our aesthetic collection, allow camera access, and pose! After shooting with our 3-second countdown, customize your frame color and download your strip in pristine 300 DPI resolution.'
+    a: 'Click "START" or "Get Started", pick a 2, 3, 4, or 6-shot layout, allow camera access, and pose with your chosen countdown timer. Afterward, customize everything in the Studio Editor—filters, frame colors, 9:16 stage backgrounds, stickers, or Fotobooth AI—and export instantly.'
   },
   {
-    q: 'Can I use this on mobile?',
-    a: 'Yes! foto booth works directly inside Safari, Chrome, and any modern mobile browser on iPhone and Android. You can toggle camera mirror mode and use either front or rear cameras.'
+    q: 'Can I use this on mobile or shoot with a friend?',
+    a: 'Yes! foto booth works directly in Safari, Chrome, and modern mobile browsers on iPhone and Android with front/rear camera and mirror toggles. You can also use Duo Mode to connect two devices in real time and take photos together.'
   },
   {
     q: 'Where are my photos saved?',
-    a: 'Everything is processed privately in your browser. Photos are not uploaded or stored anywhere unless you explicitly tap "Save to Cloud" to generate a Cloudinary link.'
+    a: 'Everything is processed privately in your browser. Your photos are never uploaded or stored unless you explicitly choose to save your finished strip to the community gallery.'
   },
   {
-    q: 'Can I print my photo strips?',
-    a: 'Yes! Downloaded strips export at 3x ultra-high resolution (300 DPI print quality), perfectly sized for printing on standard 2×6 inch photobooth paper or 4×6 photo card paper.'
+    q: 'Can I print or share my photo strips?',
+    a: 'Yes! You can download just your photostrip in crisp high resolution for printing on 2×6 or 4×6 photo paper, or export the full 9:16 stage card ready for Stories, Reels, and wallpapers.'
   },
   {
     q: 'Is it really completely free?',
-    a: '100% free! Unlimited captures, all layouts, custom colors, vintage filters, and AR props are free with zero ads, zero watermarks, and no sign-up required.'
+    a: '100% free! Unlimited captures, all layouts, live filters, AR effects, sticker folders, stage backgrounds, and Fotobooth AI are included with zero watermarks and no sign-up required.'
   }
 ];
 

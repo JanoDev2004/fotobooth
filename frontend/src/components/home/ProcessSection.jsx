@@ -8,7 +8,7 @@ const STEPS = [
   {
     step: '01',
     title: 'Choose a layout',
-    desc: "Pick from strips, filters, and special collabs. There's a lot to choose from.",
+    desc: 'Pick from classic 2, 3, 4, or 6-shot strips, custom frames, and studio print templates.',
     pill: 'Pick a Layout',
     cardTitle: 'Strip Layouts',
     photo: PHOTOS.friends,
@@ -17,16 +17,16 @@ const STEPS = [
   {
     step: '02',
     title: 'Strike a pose',
-    desc: 'Allow camera access and pose for each shot with a 3-second countdown.',
-    pill: '3s Countdown',
+    desc: 'Shoot solo or invite a friend with Duo Mode using live filters, AR effects, and custom countdowns.',
+    pill: 'Solo or Duo',
     cardTitle: 'Live Booth',
     photo: PHOTOS.smile,
     icon: Camera
   },
   {
     step: '03',
-    title: 'Customize',
-    desc: 'Adjust frame colors, add stickers, doodle, or overlay the date. Make it yours.',
+    title: 'Customize in Studio',
+    desc: 'Style with photo filters, frame colors, 9:16 stage backgrounds, sticker folders, or Fotobooth AI.',
     pill: 'Edit & Style',
     cardTitle: 'Studio Editor',
     photo: PHOTOS.couple,
@@ -34,10 +34,10 @@ const STEPS = [
   },
   {
     step: '04',
-    title: 'Download',
-    desc: 'Save your high-resolution strip instantly. Nothing is ever uploaded or stored.',
-    pill: '300 DPI Ready',
-    cardTitle: 'Instant Export',
+    title: 'Download or Share',
+    desc: 'Export your high-resolution strip or full 9:16 stage card, or save it to the community gallery.',
+    pill: 'Instant Export',
+    cardTitle: 'Ready to Save',
     photo: PHOTOS.girl1,
     icon: Download
   }

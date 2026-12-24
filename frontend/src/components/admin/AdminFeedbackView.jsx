@@ -114,21 +114,6 @@ export default function AdminFeedbackView({ darkMode }) {
           </div>
 
           <div className="flex items-center gap-2 text-xs font-bold flex-wrap">
-            <span className="px-3 py-1 rounded-full bg-blue-500/12 text-blue-500">
-              Total: {counts.total}
-            </span>
-            <span className="px-3 py-1 rounded-full bg-sky-500/12 text-sky-400">
-              Avg: ★ {counts.avgRating}
-            </span>
-            <span className="px-3 py-1 rounded-full bg-amber-500/12 text-amber-500">
-              Unread: {counts.unread}
-            </span>
-            <span className="px-3 py-1 rounded-full bg-emerald-500/12 text-emerald-500">
-              Read: {counts.read}
-            </span>
-            <span className="px-3 py-1 rounded-full bg-indigo-500/12 text-indigo-400">
-              Featured: {counts.featured}
-            </span>
             <button
               type="button"
               onClick={() => {

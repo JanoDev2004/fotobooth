@@ -7,6 +7,7 @@ import LatestDropsSection from '../components/home/LatestDropsSection';
 import FeaturedFeedbackSection from '../components/FeaturedFeedbackSection';
 import FaqSection from '../components/home/FaqSection';
 import FooterSection from '../components/home/FooterSection';
+import NewAnnouncementModal from '../components/home/NewAnnouncementModal';
 import { usePhotoboothStore } from '../stores/usePhotoboothStore';
 
 export default function HomePage() {
@@ -32,6 +33,7 @@ export default function HomePage() {
       <FeaturedFeedbackSection />
       <FaqSection />
       <FooterSection />
+      <NewAnnouncementModal />
     </div>
   );
 }
