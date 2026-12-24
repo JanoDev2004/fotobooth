@@ -107,21 +107,6 @@ export default function BoothPage() {
 
   return (
     <div className="flex-1 flex flex-col min-h-screen relative overflow-x-clip">
-      {/* Central Blue Ambient Glow – page-level so it's visible behind all content */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <div
-          className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[650px] rounded-full blur-[180px] transition-colors duration-500 ${
-            darkMode
-              ? 'bg-gradient-to-tr from-blue-600/25 via-sky-500/20 to-blue-500/25'
-              : 'bg-gradient-to-tr from-sky-400/25 via-blue-400/20 to-sky-300/20'
-          }`}
-        />
-        <div
-          className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[350px] rounded-full blur-[100px] transition-colors duration-500 ${
-            darkMode ? 'bg-sky-400/15' : 'bg-blue-400/15'
-          }`}
-        />
-      </div>
       {/* Top Fixed Scroll-Aware Header for Camera Step Only */}
       {currentStep === 'camera' && (
         <motion.header

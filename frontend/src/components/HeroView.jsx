@@ -103,6 +103,22 @@ export default function HeroView({ onStart }) {
       aria-labelledby="hero-title"
       className="relative isolate flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden px-4 pb-8 pt-20 sm:px-8"
     >
+      {/* Top Studio Key Light (neutral, theme-aware) */}
+      <div
+        aria-hidden
+        className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-[640px] transition-opacity duration-500 ${
+          darkMode
+            ? 'bg-[radial-gradient(ellipse_80%_65%_at_50%_-12%,rgba(255,255,255,0.22),rgba(255,255,255,0.08)_42%,transparent_76%)]'
+            : 'bg-[radial-gradient(ellipse_80%_65%_at_50%_-12%,rgba(0,0,0,0.16),rgba(0,0,0,0.06)_45%,transparent_76%)]'
+        }`}
+      />
+      <div
+        aria-hidden
+        className={`pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 -z-10 h-72 w-[min(92vw,720px)] rounded-full blur-[90px] transition-colors duration-500 ${
+          darkMode ? 'bg-white/15' : 'bg-black/12'
+        }`}
+      />
+
       {/* Tagline */}
       <header className="flex flex-col items-center text-center">
         <p

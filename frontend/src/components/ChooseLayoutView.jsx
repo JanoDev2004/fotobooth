@@ -495,15 +495,6 @@ export default function ChooseLayoutView({ onConfirmLayout, onBack, searchQuery 
 
   return (
     <div className="relative min-h-[calc(100vh-80px)] flex flex-col justify-between items-center px-4 py-6 md:py-8 overflow-x-clip select-none">
-      {/* Central Blended Blue Ambient Glow */}
-      <div
-        className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] md:w-[850px] h-[400px] md:h-[500px] rounded-full blur-[130px] pointer-events-none -z-10 transition-colors duration-500 ${
-          darkMode
-            ? 'bg-gradient-to-tr from-blue-600/20 via-sky-500/15 to-blue-500/20'
-            : 'bg-gradient-to-tr from-sky-400/20 via-blue-400/15 to-sky-300/15'
-        }`}
-      />
-
       {/* Header Section */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}

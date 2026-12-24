@@ -30,14 +30,6 @@ export default function AnnouncementsPage() {
 
   return (
     <div className="min-h-screen pt-20 pb-16 px-4 relative overflow-x-clip">
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div
-          className={`absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[780px] h-[520px] rounded-full blur-[160px] ${
-            darkMode ? 'bg-blue-600/20' : 'bg-sky-400/20'
-          }`}
-        />
-      </div>
-
       <div className="max-w-5xl mx-auto relative z-10 space-y-8">
         <div className="text-center max-w-2xl mx-auto space-y-2.5 mt-8">
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight">

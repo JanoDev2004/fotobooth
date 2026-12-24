@@ -1,8 +1,19 @@
+const makeFolderStickers = (folderName, files) =>
+  files.map((file, idx) => {
+    const baseName = file.replace(/\.[^/.]+$/, '');
+    return {
+      id: `${folderName}-${idx + 1}`,
+      name: baseName,
+      src: `/stickers/${folderName}/${encodeURIComponent(file)}`,
+    };
+  });
+
 export const STICKER_PACKS = [
   {
     id: 'cats',
-    name: 'Cat Stickers',
-    description: '17 cute cat stamps & stickers',
+    folderName: 'cats',
+    name: 'cats',
+    description: '17 cat stickers',
     icon: '🐱',
     cover: '/stickers/cats/cat_sticker_01.png',
     stickers: [
@@ -24,5 +35,62 @@ export const STICKER_PACKS = [
       { id: 'cat-16', name: 'Lazy Cat', src: '/stickers/cats/cat_sticker_16.png' },
       { id: 'cat-shark', name: 'Shark Cat', src: '/stickers/cats/Grumpy Cat in Shark Costume.png' },
     ],
+  },
+  {
+    id: 'marvels',
+    folderName: 'marvels',
+    name: 'marvels',
+    description: '15 marvel stickers',
+    icon: '🦸',
+    cover: '/stickers/marvels/1002965779543068481.jpg',
+    stickers: makeFolderStickers('marvels', [
+      '1002965779543068481.jpg',
+      '1027031890032512768.jpg',
+      '1027031890032512876.jpg',
+      '1066930967980783021.jpg',
+      '1089308228652757219.jpg',
+      '1093108140844853731.jpg',
+      '1117103882610595243.jpg',
+      '1143984742880318172.jpg',
+      '1145955067717752325.jpg',
+      '652036852342888420.jpg',
+      '719168634289240429.jpg',
+      '789678115947427438.jpg',
+      'Download Black Widow character Art.jpg',
+      'download.jpg',
+      'Thanos Sticker.jpg',
+    ]),
+  },
+  {
+    id: 'randoms',
+    folderName: 'randoms',
+    name: 'randoms',
+    description: '22 random stickers',
+    icon: '✨',
+    cover: '/stickers/randoms/Cheems%20gamer.jpg',
+    stickers: makeFolderStickers('randoms', [
+      '1007469379157103976.jpg',
+      '1013872934872352645.jpg',
+      '1108378158347960997.jpg',
+      '1144899536559261470.jpg',
+      '484911084889122326.jpg',
+      '525232375313302167.jpg',
+      '589760513697799585.jpg',
+      '592293788533313962.jpg',
+      '600667669073776796.jpg',
+      '795659459193134268.jpg',
+      '852095192030063627.jpg',
+      '853502566932363991.jpg',
+      '856458054154395380.jpg',
+      '879539002252809597.jpg',
+      'Amazon_com_ Red Lips Sticker Kiss Stickers….jpg',
+      'Black Cat Stickers for Sale _ Redbubble.jpg',
+      'Black Skeleton Love Stickers for Sale _ Redbubble.jpg',
+      'Cheems gamer.jpg',
+      'download.jpg',
+      'Skeleton Thumbs Up.jpg',
+      'sticker laptop _ Science Stickers _ Buy Educational Stickers Online.jpg',
+      'yellow vinyl sticker _ Sparkle Emoji Sticker.jpg',
+    ]),
   },
 ];

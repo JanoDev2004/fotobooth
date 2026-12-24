@@ -46,15 +46,6 @@ export default function ContactPage() {
 
   return (
     <div className="min-h-screen flex flex-col relative overflow-x-clip">
-      {/* Subtle Ambient Blue Glow */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div
-          className={`absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[780px] h-[520px] rounded-full blur-[160px] ${
-            darkMode ? 'bg-blue-600/15' : 'bg-sky-400/15'
-          }`}
-        />
-      </div>
-
       <div className="flex-1 w-full max-w-6xl mx-auto px-6 pt-28 pb-20 relative z-10 flex items-center">
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* Left Column: Heading, Copy & Studio Contact Details */}
