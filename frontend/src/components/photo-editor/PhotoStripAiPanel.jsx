@@ -40,6 +40,8 @@ export default function PhotoStripAiPanel({
   darkMode,
   messages,
   isGenerating,
+  promptCount = 0,
+  maxPrompts = 3,
   onSendPrompt,
   onUndoMessage,
   onReapplyDesign,
@@ -47,6 +49,7 @@ export default function PhotoStripAiPanel({
 }) {
   const [input, setInput] = useState('');
   const scrollRef = useRef(null);
+  const isLimitReached = promptCount >= maxPrompts;
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -57,7 +60,7 @@ export default function PhotoStripAiPanel({
   const handleSubmit = (e) => {
     e?.preventDefault();
     const trimmed = input.trim();
-    if (!trimmed || isGenerating) return;
+    if (!trimmed || isGenerating || isLimitReached) return;
     setInput('');
     onSendPrompt(trimmed);
   };
@@ -109,7 +112,7 @@ export default function PhotoStripAiPanel({
                   <button
                     key={suggestion}
                     type="button"
-                    disabled={isGenerating}
+                    disabled={isGenerating || isLimitReached}
                     onClick={() => onSendPrompt(suggestion)}
                     className={`text-left text-[11px] font-semibold px-3 py-2 rounded-xl border transition-all cursor-pointer active:scale-[0.99] disabled:opacity-50 ${
                       darkMode
@@ -230,8 +233,22 @@ export default function PhotoStripAiPanel({
           darkMode ? 'border-zinc-800/80' : 'border-zinc-200/80'
         }`}
       >
-        {messages.length > 0 && (
-          <div className="flex justify-end">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <span
+            className={`text-[10px] font-bold ${
+              isLimitReached
+                ? 'text-amber-500'
+                : darkMode
+                ? 'text-zinc-500'
+                : 'text-zinc-400'
+            }`}
+          >
+            {isLimitReached
+              ? `Prompt limit reached (${maxPrompts}/${maxPrompts})`
+              : `${promptCount}/${maxPrompts} prompts used`}
+          </span>
+
+          {messages.length > 0 && (
             <button
               type="button"
               onClick={onClearChat}
@@ -245,12 +262,28 @@ export default function PhotoStripAiPanel({
               <RotateCcw className="w-2.5 h-2.5" />
               <span>New chat</span>
             </button>
+          )}
+        </div>
+
+        {isLimitReached && (
+          <div
+            className={`rounded-xl px-3 py-2 text-[11px] font-semibold border ${
+              darkMode
+                ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                : 'bg-amber-50 border-amber-200 text-amber-700'
+            }`}
+          >
+            You&apos;ve reached the limit of {maxPrompts} AI prompts. It will reset after 24 hours.
           </div>
         )}
 
         <div
           className={`flex items-end gap-2 rounded-2xl border p-2 transition-colors ${
-            darkMode
+            isLimitReached
+              ? darkMode
+                ? 'bg-zinc-900/40 border-zinc-800/60 opacity-60'
+                : 'bg-zinc-100 border-zinc-200/80 opacity-60'
+              : darkMode
               ? 'bg-zinc-900/80 border-zinc-800 focus-within:border-blue-500/70'
               : 'bg-zinc-50 border-zinc-200 focus-within:border-blue-500/70'
           }`}
@@ -260,9 +293,13 @@ export default function PhotoStripAiPanel({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            disabled={isGenerating}
-            placeholder="Describe your photostrip & stage bg..."
-            className={`flex-1 resize-none bg-transparent text-xs outline-none px-1.5 py-1 max-h-24 no-scrollbar ${
+            disabled={isGenerating || isLimitReached}
+            placeholder={
+              isLimitReached
+                ? `Prompt limit reached (${maxPrompts}/${maxPrompts})`
+                : 'Describe your photostrip & stage bg...'
+            }
+            className={`flex-1 resize-none bg-transparent text-xs outline-none px-1.5 py-1 max-h-24 no-scrollbar disabled:cursor-not-allowed ${
               darkMode
                 ? 'text-zinc-100 placeholder:text-zinc-500'
                 : 'text-zinc-900 placeholder:text-zinc-400'
@@ -270,7 +307,7 @@ export default function PhotoStripAiPanel({
           />
           <button
             type="submit"
-            disabled={!input.trim() || isGenerating}
+            disabled={!input.trim() || isGenerating || isLimitReached}
             aria-label="Send prompt to AI"
             className="p-2.5 rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white shadow-md shadow-blue-500/25 transition-all cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
           >

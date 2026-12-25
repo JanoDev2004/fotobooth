@@ -14,3 +14,18 @@ export const hourlySubmissionLimiter = rateLimit({
     message: 'Too many requests from this IP. Please try again in an hour.',
   },
 });
+
+/**
+ * Strict rate limiter for Fotobooth AI prompt generation:
+ * limits each IP to 3 requests per 24 hours.
+ */
+export const aiPromptLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'AI prompt limit reached (3 prompts per 24 hours). Please try again tomorrow.',
+  },
+});

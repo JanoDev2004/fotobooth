@@ -14,7 +14,9 @@ export default function BoothPage() {
     darkMode,
     toggleDarkMode,
     isDraftHydrated,
-    hydrateBoothDraft
+    hydrateBoothDraft,
+    resetAllBoothDrafts,
+    setStep
   } = usePhotoboothStore();
 
   useEffect(() => {
@@ -125,7 +127,11 @@ export default function BoothPage() {
             {/* Left: Minimal Chevron + Home icon-text link */}
             <button
               type="button"
-              onClick={() => navigate('/')}
+              onClick={() => {
+                resetAllBoothDrafts();
+                setStep('camera');
+                navigate('/');
+              }}
               title="Return to Home"
               className={`inline-flex items-center gap-1 text-sm font-semibold transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-md py-1 pr-1 ${
                 darkMode

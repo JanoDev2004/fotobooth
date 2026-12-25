@@ -17,7 +17,9 @@ export default function LatestDropsSection() {
     fetchAnnouncements();
   }, [fetchAnnouncements]);
 
-  const latestAnnouncements = announcements.filter((a) => a.isPublished).slice(0, 3);
+  const latestAnnouncements = announcements
+    .filter((a) => a.isPublished && a.featured)
+    .slice(0, 3);
 
   return (
     <section id="latest-drops" className="w-full max-w-6xl mx-auto px-6">

@@ -10,7 +10,8 @@ import {
   X,
   Eye,
   EyeOff,
-  Loader2
+  Loader2,
+  Star
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAnnouncementsStore } from '../../stores/useAnnouncementsStore';
@@ -42,9 +43,11 @@ export default function AdminAnnouncementsManager({ darkMode }) {
   const [imageFile, setImageFile] = useState(null);
   const [isPublished, setIsPublished] = useState(true);
   const [pinned, setPinned] = useState(false);
+  const [featured, setFeatured] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [togglingFeaturedId, setTogglingFeaturedId] = useState(null);
 
   const fileInputRef = useRef(null);
 
@@ -65,6 +68,7 @@ export default function AdminAnnouncementsManager({ darkMode }) {
     setImageFile(null);
     setIsPublished(true);
     setPinned(false);
+    setFeatured(false);
     setShowForm(false);
   };
 
@@ -77,6 +81,7 @@ export default function AdminAnnouncementsManager({ darkMode }) {
     setImageFile(null);
     setIsPublished(post.isPublished !== false);
     setPinned(Boolean(post.pinned));
+    setFeatured(Boolean(post.featured));
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -118,7 +123,8 @@ export default function AdminAnnouncementsManager({ darkMode }) {
           imageUrl,
           imageFile,
           isPublished,
-          pinned
+          pinned,
+          featured
         });
         toast.success('Announcement updated!');
       } else {
@@ -129,7 +135,8 @@ export default function AdminAnnouncementsManager({ darkMode }) {
           imageUrl,
           imageFile,
           isPublished,
-          pinned
+          pinned,
+          featured
         });
         toast.success('Announcement posted!');
       }
@@ -152,6 +159,24 @@ export default function AdminAnnouncementsManager({ darkMode }) {
       toast.error(err.message || 'Could not delete announcement');
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const handleToggleFeatured = async (post) => {
+    if (togglingFeaturedId) return;
+    setTogglingFeaturedId(post._id);
+    try {
+      const nextFeatured = !post.featured;
+      await updateAnnouncement(post._id, { featured: nextFeatured });
+      toast.success(
+        nextFeatured
+          ? 'Added to Latest Drops on Home!'
+          : 'Removed from Latest Drops on Home'
+      );
+    } catch (err) {
+      toast.error(err.message || 'Could not update featured status');
+    } finally {
+      setTogglingFeaturedId(null);
     }
   };
 
@@ -311,6 +336,16 @@ export default function AdminAnnouncementsManager({ darkMode }) {
               />
               <span>Pin to top</span>
             </label>
+
+            <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input
+                type="checkbox"
+                checked={featured}
+                onChange={(e) => setFeatured(e.target.checked)}
+                className="accent-blue-500"
+              />
+              <span>Feature in Latest Drops (Home)</span>
+            </label>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
@@ -367,6 +402,11 @@ export default function AdminAnnouncementsManager({ darkMode }) {
                         <Pin className="w-2.5 h-2.5" /> Pinned
                       </span>
                     )}
+                    {post.featured && (
+                      <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full font-bold bg-amber-500/15 text-amber-500">
+                        <Star className="w-2.5 h-2.5 fill-current" /> Featured
+                      </span>
+                    )}
                     <span
                       className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full font-bold ${
                         post.isPublished
@@ -389,7 +429,26 @@ export default function AdminAnnouncementsManager({ darkMode }) {
                 </p>
               </div>
 
-              <div className={`flex items-center justify-end gap-2 pt-2 border-t ${darkMode ? 'border-zinc-800' : 'border-zinc-200/70'}`}>
+              <div className={`flex items-center justify-end gap-2 pt-2 border-t flex-wrap ${darkMode ? 'border-zinc-800' : 'border-zinc-200/70'}`}>
+                <button
+                  type="button"
+                  disabled={togglingFeaturedId === post._id}
+                  onClick={() => handleToggleFeatured(post)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                    post.featured
+                      ? 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-500'
+                      : darkMode
+                      ? 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300'
+                      : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700'
+                  }`}
+                >
+                  {togglingFeaturedId === post._id ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Star className={`w-3 h-3 ${post.featured ? 'fill-current' : ''}`} />
+                  )}
+                  <span>{post.featured ? 'Featured' : 'Feature'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => handleStartEdit(post)}

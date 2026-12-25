@@ -310,19 +310,19 @@ export default function PhotoStripLeftPanel({
         </div>
       </div>
 
-      {/* Action Buttons Below Preview: Download Dropdown, Save to Cloud & Take Again */}
-      <div className="flex flex-wrap items-center justify-center gap-2.5 w-full max-w-md">
+      {/* Action Buttons Below Preview: Single-row Download Dropdown, Save to Cloud & Take Again */}
+      <div className="flex items-center justify-center gap-2 w-full max-w-md pb-16 lg:pb-0">
         {/* Download Dropdown Button */}
-        <div className="relative w-full sm:flex-1" ref={downloadMenuRef}>
+        <div className="relative flex-1 min-w-0" ref={downloadMenuRef}>
           <button
             type="button"
             disabled={isExporting || stageStrips.length === 0}
             onClick={onToggleDownloadMenu}
-            className="w-full flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-black text-xs sm:text-sm bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white shadow-[0_4px_16px_rgba(37,99,235,0.45)] transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-60"
+            className="w-full flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2.5 rounded-full font-black text-xs sm:text-sm whitespace-nowrap bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white shadow-[0_4px_16px_rgba(37,99,235,0.45)] transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-60"
           >
-            <Download className="w-4 h-4 shrink-0" />
-            <span>{isExporting ? 'Downloading...' : 'Download'}</span>
-            <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${downloadMenuOpen ? 'rotate-180' : ''}`} />
+            <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span>{isExporting ? 'Saving...' : 'Download'}</span>
+            <ChevronDown className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-transform ${downloadMenuOpen ? 'rotate-180' : ''}`} />
           </button>
 
           <AnimatePresence>
@@ -332,7 +332,7 @@ export default function PhotoStripLeftPanel({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 6, scale: 0.96 }}
                 transition={{ duration: 0.15 }}
-                className={`absolute bottom-full left-0 right-0 mb-2 z-50 rounded-2xl border p-1.5 shadow-2xl ${
+                className={`absolute bottom-full left-0 mb-2 min-w-[235px] sm:right-0 z-50 rounded-2xl border p-1.5 shadow-2xl ${
                   darkMode
                     ? 'bg-zinc-900 border-zinc-700 text-zinc-100'
                     : 'bg-white border-zinc-200 text-zinc-900'
@@ -386,26 +386,26 @@ export default function PhotoStripLeftPanel({
           type="button"
           disabled={isExporting || stageStrips.length === 0}
           onClick={onOpenSaveModal}
-          className={`w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-full font-black text-xs sm:text-sm border shadow-md transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-50 ${
+          className={`shrink-0 flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-full font-black text-xs sm:text-sm whitespace-nowrap border shadow-md transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-50 ${
             darkMode
               ? 'bg-zinc-900 hover:bg-zinc-800 text-sky-400 border-zinc-800'
               : 'bg-white hover:bg-sky-50 text-blue-600 border-zinc-200'
           }`}
         >
-          <CloudUpload className="w-4 h-4 shrink-0" />
+          <CloudUpload className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
           <span>Save</span>
         </button>
 
         <button
           type="button"
           onClick={onRetake}
-          className={`w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-black text-xs sm:text-sm border shadow-md transition-all hover:scale-105 active:scale-95 cursor-pointer ${
+          className={`shrink-0 flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2.5 rounded-full font-black text-xs sm:text-sm whitespace-nowrap border shadow-md transition-all hover:scale-105 active:scale-95 cursor-pointer ${
             darkMode
               ? 'bg-zinc-900 hover:bg-zinc-800 text-zinc-100 border-zinc-800'
               : 'bg-white hover:bg-zinc-50 text-zinc-900 border-zinc-200'
           }`}
         >
-          <RotateCcw className="w-4 h-4 text-blue-500 shrink-0" />
+          <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-500 shrink-0" />
           <span>{stageStrips.length > 1 ? 'Retake Strip' : 'Take Again'}</span>
         </button>
       </div>

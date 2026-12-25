@@ -70,8 +70,40 @@ export default function PhotoStripEditor() {
   const [desktopPanelOpen, setDesktopPanelOpen] = useState(true);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [aiPanelOpen, setAiPanelOpen] = useState(true);
+  const MAX_AI_PROMPTS = 3;
+  const AI_QUOTA_KEY = 'fotobooth_ai_quota_v1';
+  const AI_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
   const [aiMessages, setAiMessages] = useState([]);
+  const [aiPromptCount, setAiPromptCount] = useState(() => {
+    try {
+      const raw = localStorage.getItem(AI_QUOTA_KEY);
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw);
+      if (parsed?.resetAt && Date.now() >= parsed.resetAt) {
+        localStorage.removeItem(AI_QUOTA_KEY);
+        return 0;
+      }
+      return Math.min(MAX_AI_PROMPTS, Math.max(0, Number(parsed?.count) || 0));
+    } catch {
+      return 0;
+    }
+  });
   const [isAiGenerating, setIsAiGenerating] = useState(false);
+
+  const persistAiQuota = (nextCount) => {
+    try {
+      const existingRaw = localStorage.getItem(AI_QUOTA_KEY);
+      const existing = existingRaw ? JSON.parse(existingRaw) : {};
+      const resetAt =
+        nextCount >= MAX_AI_PROMPTS
+          ? existing?.resetAt && existing.resetAt > Date.now()
+            ? existing.resetAt
+            : Date.now() + AI_COOLDOWN_MS
+          : null;
+      localStorage.setItem(AI_QUOTA_KEY, JSON.stringify({ count: nextCount, resetAt }));
+    } catch {}
+  };
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [feedbackModalState, setFeedbackModalState] = useState({
     open: false,
@@ -1160,6 +1192,26 @@ export default function PhotoStripEditor() {
     const trimmed = promptText.trim();
     if (!trimmed || isAiGenerating) return;
 
+    // Reset quota automatically if 24h cooldown has elapsed
+    let currentCount = aiPromptCount;
+    try {
+      const raw = localStorage.getItem(AI_QUOTA_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.resetAt && Date.now() >= parsed.resetAt) {
+          localStorage.removeItem(AI_QUOTA_KEY);
+          currentCount = 0;
+          setAiPromptCount(0);
+        }
+      }
+    } catch {}
+
+    if (currentCount >= MAX_AI_PROMPTS) return;
+
+    const nextCount = currentCount + 1;
+    setAiPromptCount(nextCount);
+    persistAiQuota(nextCount);
+
     const userMsg = {
       id: `ai-u-${Date.now()}`,
       role: 'user',
@@ -1234,6 +1286,10 @@ export default function PhotoStripEditor() {
       ]);
       toast.success('AI design applied!');
     } catch (err) {
+      if (err?.response?.status === 429) {
+        setAiPromptCount(MAX_AI_PROMPTS);
+        persistAiQuota(MAX_AI_PROMPTS);
+      }
       const errMsg =
         err?.response?.data?.message || err?.message || 'Could not reach Gemini AI';
       setAiMessages((prev) => [
@@ -1305,6 +1361,8 @@ export default function PhotoStripEditor() {
       darkMode={darkMode}
       messages={aiMessages}
       isGenerating={isAiGenerating}
+      promptCount={aiPromptCount}
+      maxPrompts={MAX_AI_PROMPTS}
       onSendPrompt={handleSendAiPrompt}
       onUndoMessage={handleUndoAiMessage}
       onReapplyDesign={handleReapplyAiDesign}

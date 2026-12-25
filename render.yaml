@@ -31,3 +31,5 @@ services:
         sync: false
       - key: CLOUDFLARE_TURNSTILE_SITE_KEY
         sync: false
+      - key: GEMINI_API_KEY
+        sync: false

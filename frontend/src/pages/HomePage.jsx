@@ -12,12 +12,13 @@ import { usePhotoboothStore } from '../stores/usePhotoboothStore';
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { setSelectedTemplate, setStep } = usePhotoboothStore();
+  const { setSelectedTemplate, setStep, resetAllBoothDrafts } = usePhotoboothStore();
 
   const handleStartFromHero = (tpl) => {
+    resetAllBoothDrafts();
+    setStep('camera');
     if (tpl) {
       setSelectedTemplate(tpl);
-      setStep('camera');
       navigate('/booth');
     } else {
       navigate('/choose-layout');

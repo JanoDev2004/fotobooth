@@ -42,6 +42,10 @@ const announcementSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    featured: {
+      type: Boolean,
+      default: false,
+    },
     publishedAt: {
       type: Date,
       default: Date.now,

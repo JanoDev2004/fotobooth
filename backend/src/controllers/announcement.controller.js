@@ -94,7 +94,7 @@ export async function getAnnouncementById(req, res, next) {
  */
 export async function createAnnouncement(req, res, next) {
   try {
-    const { title, content, tag, isPublished, pinned } = req.body;
+    const { title, content, tag, isPublished, pinned, featured } = req.body;
     if (!title?.trim() || !content?.trim()) {
       return res.status(400).json({
         success: false,
@@ -119,6 +119,7 @@ export async function createAnnouncement(req, res, next) {
       imagePublicId,
       isPublished: isPublished === 'false' || isPublished === false ? false : true,
       pinned: pinned === 'true' || pinned === true,
+      featured: featured === 'true' || featured === true,
       publishedAt: new Date(),
       createdBy: req.user?._id || null,
     });
@@ -141,7 +142,7 @@ export async function updateAnnouncement(req, res, next) {
       return res.status(404).json({ success: false, message: 'Announcement not found' });
     }
 
-    const { title, content, tag, isPublished, pinned, removeImage } = req.body;
+    const { title, content, tag, isPublished, pinned, featured, removeImage } = req.body;
 
     if (req.file) {
       if (existing.imagePublicId && hasCloudinaryConfig()) {
@@ -166,6 +167,9 @@ export async function updateAnnouncement(req, res, next) {
     }
     if (pinned !== undefined) {
       existing.pinned = pinned === 'true' || pinned === true;
+    }
+    if (featured !== undefined) {
+      existing.featured = featured === 'true' || featured === true;
     }
 
     await existing.save();

@@ -229,7 +229,7 @@ export default function PhotoStripRightPanel({
               </button>
 
               <label
-                className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl text-[11px] font-bold cursor-pointer transition-all active:scale-95 ${tileSurfaceClass}`}
+                className={`text-center flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl text-[11px] font-bold cursor-pointer transition-all active:scale-95 ${tileSurfaceClass}`}
               >
                 <FileImage className="w-3.5 h-3.5 text-sky-500" />
                 <span>Upload Strip</span>
@@ -440,9 +440,9 @@ export default function PhotoStripRightPanel({
                     Remove
                   </button>
                 )}
-                <label className="px-3 py-1 rounded-xl text-[11px] font-bold bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white shadow-xs shadow-blue-500/25 flex items-center gap-1.5 cursor-pointer transition-all">
-                  <Upload className="w-3 h-3" />
-                  <span>Upload BG</span>
+                <label className="shrink-0 whitespace-nowrap px-3 py-1 rounded-xl text-[11px] font-bold bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-500 hover:to-blue-700 text-white shadow-xs shadow-blue-500/25 flex items-center gap-1.5 cursor-pointer transition-all">
+                  <Upload className="w-3 h-3 shrink-0" />
+                  <span>Upload</span>
                   <input
                     ref={stageBgInputRef}
                     type="file"
@@ -689,7 +689,7 @@ export default function PhotoStripRightPanel({
             </div>
 
             {/* Folder Buttons with Real Folder Names */}
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-nowrap pb-0.5">
               {STICKER_PACKS.map((pack) => {
                 const isSelectedFolder = activeStickerFolder === pack.id;
                 return (
@@ -697,7 +697,7 @@ export default function PhotoStripRightPanel({
                     key={pack.id}
                     type="button"
                     onClick={() => setActiveStickerFolder(pack.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                    className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
                       isSelectedFolder
                         ? 'bg-gradient-to-r from-sky-400 to-blue-600 text-white shadow-xs shadow-blue-500/25'
                         : chipInactiveClass

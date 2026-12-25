@@ -13,6 +13,7 @@ const SEED_ANNOUNCEMENTS = [
     imageUrl: '/unplash image/photo-1519741497674-611481863552.avif',
     isPublished: true,
     pinned: true,
+    featured: true,
     createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
   },
   {
@@ -24,6 +25,7 @@ const SEED_ANNOUNCEMENTS = [
     imageUrl: '/unplash image/photo-1524504388940-b1c1722653e1.avif',
     isPublished: true,
     pinned: false,
+    featured: true,
     createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
   },
 ];
@@ -120,6 +122,7 @@ export const useAnnouncementsStore = create((set, get) => {
       imageFile = null,
       isPublished = true,
       pinned = false,
+      featured = false,
     }) => {
       try {
         const formData = new FormData();
@@ -128,6 +131,7 @@ export const useAnnouncementsStore = create((set, get) => {
         formData.append('tag', tag);
         formData.append('isPublished', String(Boolean(isPublished)));
         formData.append('pinned', String(Boolean(pinned)));
+        formData.append('featured', String(Boolean(featured)));
         await appendImageToFormData(formData, imageFile, imageUrl);
 
         const res = await axiosInstance.post('/announcements', formData);
@@ -154,6 +158,7 @@ export const useAnnouncementsStore = create((set, get) => {
         imageUrl: imageUrl || '',
         isPublished: Boolean(isPublished),
         pinned: Boolean(pinned),
+        featured: Boolean(featured),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -171,6 +176,7 @@ export const useAnnouncementsStore = create((set, get) => {
         if (patch.tag !== undefined) formData.append('tag', patch.tag);
         if (patch.isPublished !== undefined) formData.append('isPublished', String(Boolean(patch.isPublished)));
         if (patch.pinned !== undefined) formData.append('pinned', String(Boolean(patch.pinned)));
+        if (patch.featured !== undefined) formData.append('featured', String(Boolean(patch.featured)));
         if (
           patch.imageFile ||
           (typeof patch.imageUrl === 'string' &&
